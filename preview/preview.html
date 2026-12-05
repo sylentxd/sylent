@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<!--
+  Sylent: the link preview picture (assets/preview.png, 1200 x 630), as a web page.
+  Change this file, then make the picture again with a browser screenshot of exactly 1200 x 630, e.g.:
+    msedge --headless=new --hide-scrollbars --window-size=1200,630 --virtual-time-budget=5000
+           --screenshot=assets/preview.png preview/preview.html
+  (Chrome takes the same options.) Then raise ?v= on og:image in index.html, so Discord and others
+  fetch the new picture.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Geom:ital,wght@0,300..900;1,300..900&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: #000; }
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: "Geom", system-ui, sans-serif;
+    color: #f2f2f2;
+  }
+  .mark { display: block; width: auto; height: 190px; }
+  .tagline { margin: 56px 0 0; color: #a8a8a8; font-size: 40px; font-weight: 400; }
+  .address { margin: 22px 0 0; color: #4f4f4f; font-size: 26px; letter-spacing: 0.04em; }
+</style>
+</head>
+<body>
+  <svg class="mark" viewBox="128 161 256 190" aria-label="Sylent">
+    <path fill="#f2f2f2" d="M128 181a20 20 0 0 1 20-20H384V219H194V279H128Z
+                            M217 233H295V279H217Z
+                            M318 233H384V331a20 20 0 0 1-20 20H128V293H318Z"/>
+  </svg>
+  <p class="tagline">Games, streams and the things I make for fun.</p>
+  <p class="address">sylent.eu</p>
+</body>
+</html>
