@@ -1,0 +1,9 @@
+# sylent.eu status helper: see README.md.
+name = "sylent-status"
+main = "status.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# The sites that may read the answers (comma separated, no slash at the end).
+# "null" and localhost are for testing the page opened from disk or a local server.
+ALLOWED_ORIGINS = "https://sylent.eu,https://www.sylent.eu,https://sylentxd.github.io,http://localhost:8000,null"
