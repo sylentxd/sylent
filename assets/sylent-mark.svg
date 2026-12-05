@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="128 161 256 190">
+  <!-- Sylent mark: an S built from blocks (top bar and left post, bottom bar and right post, a block
+       in the middle). Transparent background; white. -->
+  <path fill="#f2f2f2" d="M128 181a20 20 0 0 1 20-20H384V219H194V279H128Z
+                          M217 233H295V279H217Z
+                          M318 233H384V331a20 20 0 0 1-20 20H128V293H318Z"/>
+</svg>

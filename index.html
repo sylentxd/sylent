@@ -3,16 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>sylent</title>
-  <meta name="description" content="sylent on GitHub, Kick, YouTube and Steam.">
+  <title>Sylent</title>
+  <meta name="description" content="Sylent on GitHub, Kick, YouTube and Steam.">
   <meta name="theme-color" content="#000000">
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">
+  <link rel="icon" href="favicon.ico?v=2" sizes="48x48">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 
   <!-- Link previews (Discord, Twitter/X, Reddit, WhatsApp...). -->
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="sylent">
-  <meta property="og:title" content="sylent">
-  <meta property="og:description" content="sylent on GitHub, Kick, YouTube and Steam.">
+  <meta property="og:site_name" content="Sylent">
+  <meta property="og:title" content="Sylent">
+  <meta property="og:description" content="Sylent on GitHub, Kick, YouTube and Steam.">
   <meta property="og:url" content="https://sylent.eu/">
   <meta name="twitter:card" content="summary">
 
@@ -57,7 +59,7 @@
       font-family: "Geom", system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
     }
 
-    /* Footer bar, copied from dealium: two groups of links with "made by sylent with ♥"
+    /* Footer bar, copied from dealium: two groups of links with "made by Sylent with ♥"
        exactly in the middle. */
     .site-footer {
       width: 100%;
@@ -111,6 +113,12 @@
     }
 
     /* Projects: one card each, with its status (online, updating, offline). */
+    /* Header: the S logo, centred, with a line under it. */
+    .site-header { width: min(100%, 30rem); margin-bottom: -1rem; text-align: center; }
+    .site-title { display: flex; justify-content: center; margin: 0; }
+    .site-mark { display: block; width: auto; height: 3.2rem; }
+    .site-tagline { margin: 1.1rem 0 0; color: var(--text-soft); font-size: 0.9375rem; }
+
     .projects { width: min(100%, 30rem); }
     .projects-title {
       margin: 0 0 0.8rem;
@@ -185,7 +193,7 @@
     }
     .live-badge[hidden] { display: none; }
 
-    /* What sylent is up to right now: live on Kick, or playing on Steam. Hidden when neither. */
+    /* What Sylent is up to right now: live on Kick, or playing on Steam. Hidden when neither. */
     .now { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem 1.4rem; margin: -1.5rem 0 0; }
     .now[hidden] { display: none; }
     .now a {
@@ -254,9 +262,14 @@
 </head>
 
 <body>
+  <header class="site-header">
+    <h1 class="site-title"><img class="site-mark" src="assets/sylent-mark.svg" alt="Sylent" width="256" height="190"></h1>
+    <p class="site-tagline">Games, streams and the things I make for fun.</p>
+  </header>
+
   <!-- Projects, filled from PROJECTS in the script at the bottom. -->
   <section class="projects" aria-labelledby="projects-title">
-    <h1 class="projects-title" id="projects-title">Projects</h1>
+    <h2 class="projects-title" id="projects-title">Projects</h2>
     <ul class="project-list" id="project-list"></ul>
   </section>
 
@@ -277,15 +290,15 @@
 
   <nav class="site-footer" aria-label="Social links">
     <span class="footer-links footer-links--left">
-      <a href="https://github.com/sylentxd" target="_blank" rel="noopener noreferrer">github</a>
+      <a href="https://github.com/sylentxd" target="_blank" rel="noopener noreferrer">GitHub</a>
       <span class="footer-separator" aria-hidden="true">|</span>
-      <a href="https://kick.com/sylentxd" target="_blank" rel="noopener noreferrer">kick<span class="live-badge" id="kick-live" hidden>live</span></a>
+      <a href="https://kick.com/sylentxd" target="_blank" rel="noopener noreferrer">Kick<span class="live-badge" id="kick-live" hidden>live</span></a>
     </span>
-    <span class="footer-credit">made by sylent with ♥</span>
+    <span class="footer-credit">Made by Sylent with ♥</span>
     <span class="footer-links footer-links--right">
-      <a href="https://www.youtube.com/@sylentxd" target="_blank" rel="noopener noreferrer">youtube</a>
+      <a href="https://www.youtube.com/@sylentxd" target="_blank" rel="noopener noreferrer">YouTube</a>
       <span class="footer-separator" aria-hidden="true">|</span>
-      <a href="https://steamcommunity.com/id/slntxd" target="_blank" rel="noopener noreferrer">steam</a>
+      <a href="https://steamcommunity.com/id/slntxd" target="_blank" rel="noopener noreferrer">Steam</a>
     </span>
   </nav>
 
