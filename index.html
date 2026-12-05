@@ -16,7 +16,11 @@
   <meta property="og:title" content="Sylent">
   <meta property="og:description" content="Sylent on GitHub, Kick, YouTube and Steam.">
   <meta property="og:url" content="https://sylent.eu/">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:image" content="https://www.sylent.eu/assets/preview.png?v=1">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Sylent: Games, streams and the things I make for fun.">
+  <meta name="twitter:card" content="summary_large_image">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -116,7 +120,17 @@
     /* Header: the S logo, centred, with a line under it. */
     .site-header { width: min(100%, 30rem); margin-bottom: -1rem; text-align: center; }
     .site-title { display: flex; justify-content: center; margin: 0; }
-    .site-mark { display: block; width: auto; height: 3.2rem; }
+    .site-mark { display: block; width: auto; height: 3.2rem; overflow: visible; }
+
+    /* The logo builds itself once when the page opens: the top half slides in from the left, the
+       bottom half from the right, then the middle block appears. Skipped with reduced motion. */
+    .site-mark path { fill: var(--text); animation: 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+    .site-mark .mark-top    { animation-name: mark-from-left; }
+    .site-mark .mark-bottom { animation-name: mark-from-right; }
+    .site-mark .mark-middle { animation-name: mark-appear; animation-delay: 0.35s; transform-origin: 256px 256px; }
+    @keyframes mark-from-left  { from { opacity: 0; transform: translateX(-40px); } }
+    @keyframes mark-from-right { from { opacity: 0; transform: translateX(40px); } }
+    @keyframes mark-appear     { from { opacity: 0; transform: scale(0.4); } }
     .site-tagline { margin: 1.1rem 0 0; color: var(--text-soft); font-size: 0.9375rem; }
 
     .projects { width: min(100%, 30rem); }
@@ -217,6 +231,48 @@
       box-shadow: 0 0 8px var(--online);
     }
     .now a.now--live::before { background: var(--live); box-shadow: 0 0 8px var(--live); animation: pulse 1.4s ease-in-out infinite; }
+    .now a.now--past { color: var(--text-muted); }
+    .now a.now--past::before { background: var(--text-muted); box-shadow: none; }
+
+    /* Steam level after the Steam link in the footer (number of games on hover). */
+    .level-badge {
+      margin-left: 0.4rem;
+      padding: 0 0.35rem;
+      border: 1px solid var(--footer-separator);
+      border-radius: 999px;
+      color: var(--footer-link);
+      font-size: 0.625rem;
+      vertical-align: 0.1em;
+    }
+    .level-badge[hidden] { display: none; }
+
+    /* Recently played on Steam: up to 3 rows in one card. */
+    .recent { width: min(100%, 30rem); margin-top: -1.5rem; }
+    .recent[hidden] { display: none; }
+    .recent-list {
+      display: grid;
+      margin: 0;
+      padding: 0.35rem;
+      border: 1px solid var(--line);
+      border-radius: 0.75rem;
+      background: var(--card-bg);
+      list-style: none;
+    }
+    .recent-game {
+      display: grid;
+      grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 0.9rem;
+      padding: 0.4rem;
+      border-radius: 0.5rem;
+      color: var(--text);
+      text-decoration: none;
+      transition: background-color 0.3s;
+    }
+    .recent-game:hover, .recent-game:focus-visible { background: #0f0f0f; outline: none; }
+    .recent-cover { display: block; width: 100%; height: auto; aspect-ratio: 184 / 69; object-fit: cover; border-radius: 0.3rem; background: #111; }
+    .recent-name { overflow: hidden; font-size: 0.875rem; text-overflow: ellipsis; white-space: nowrap; }
+    .recent-hours { color: var(--text-muted); font-size: 0.75rem; text-align: right; white-space: nowrap; }
 
     /* Latest YouTube video: a card like the projects. */
     .video { width: min(100%, 30rem); margin-top: -1.5rem; }
@@ -263,7 +319,14 @@
 
 <body>
   <header class="site-header">
-    <h1 class="site-title"><img class="site-mark" src="assets/sylent-mark.svg" alt="Sylent" width="256" height="190"></h1>
+    <h1 class="site-title">
+      <!-- The S logo (also assets/sylent-mark.svg), drawn here so its parts can be animated. -->
+      <svg class="site-mark" viewBox="128 161 256 190" width="256" height="190" role="img" aria-label="Sylent">
+        <path class="mark-top" d="M128 181a20 20 0 0 1 20-20H384V219H194V279H128Z"/>
+        <path class="mark-middle" d="M217 233H295V279H217Z"/>
+        <path class="mark-bottom" d="M318 233H384V331a20 20 0 0 1-20 20H128V293H318Z"/>
+      </svg>
+    </h1>
     <p class="site-tagline">Games, streams and the things I make for fun.</p>
   </header>
 
@@ -285,7 +348,13 @@
     </a>
   </section>
 
-  <!-- "live on Kick: ..." and "playing ... on Steam", only while true. -->
+  <!-- The last games played on Steam, filled in by the script (hidden until it has some). -->
+  <section class="recent" id="recent" aria-labelledby="recent-title" hidden>
+    <h2 class="projects-title" id="recent-title">Recently played</h2>
+    <ul class="recent-list" id="recent-list"></ul>
+  </section>
+
+  <!-- "live on Kick: ..." and "playing ... on Steam" while true; otherwise when the last stream was. -->
   <p class="now" id="now" aria-live="polite" hidden></p>
 
   <nav class="site-footer" aria-label="Social links">
@@ -298,7 +367,7 @@
     <span class="footer-links footer-links--right">
       <a href="https://www.youtube.com/@sylentxd" target="_blank" rel="noopener noreferrer">YouTube</a>
       <span class="footer-separator" aria-hidden="true">|</span>
-      <a href="https://steamcommunity.com/id/slntxd" target="_blank" rel="noopener noreferrer">Steam</a>
+      <a href="https://steamcommunity.com/id/slntxd" target="_blank" rel="noopener noreferrer">Steam<span class="level-badge" id="steam-level" hidden></span></a>
     </span>
   </nav>
 
@@ -437,9 +506,9 @@
       setInterval(() => { if (!document.hidden) check(project, card); }, RECHECK_MS);
     }
 
-    /* Live on Kick, the newest YouTube video and what's being played on Steam: from the status
-       Worker (worker/status.js, see worker/README.md), because these sites don't let other pages
-       ask them directly. Asked every minute. */
+    /* Live on Kick (or when the last stream was), the newest YouTube video, and Steam (playing now,
+       recently played, level): from the status Worker (worker/status.js, see worker/README.md),
+       because these sites don't let other pages ask them directly. Asked every minute. */
     const STATUS_API = "https://sylent-status.marttinjx.workers.dev";
     const STATUS_MS = 60000;
     const byId = (id) => document.getElementById(id);
@@ -479,8 +548,21 @@
         const store = steam.appid ? `https://store.steampowered.com/app/${steam.appid}/` : "https://steamcommunity.com/id/slntxd";
         now.push(link(store, "", "playing ", bold(steam.playing), " on Steam"));
       }
+      if (!kick?.live && kick?.lastLive?.at) {
+        const what = kick.lastLive.category ? ` · ${kick.lastLive.category}` : "";
+        now.push(link(kick.url, "now--past", `last live on Kick ${timeAgo(kick.lastLive.at)}${what}`));
+      }
       byId("now").replaceChildren(...now);
       byId("now").hidden = now.length === 0;
+
+      showRecent(steam?.recent ?? []);
+
+      const level = byId("steam-level");
+      level.hidden = !Number.isInteger(steam?.level);
+      if (!level.hidden) {
+        level.textContent = `Lv ${steam.level}`;
+        level.title = `Steam level ${steam.level}` + (Number.isInteger(steam.games) ? ` · ${steam.games} games` : "");
+      }
 
       if (youtube?.id) {
         byId("video-card").href = youtube.url;
@@ -489,6 +571,33 @@
         byId("video-date").textContent = youtube.published ? timeAgo(youtube.published) : "";
         byId("video").hidden = false;
       }
+    }
+
+    /** The last games played on Steam: cover, name, hours (past 2 weeks, or in total). */
+    function showRecent(games) {
+      const rows = games.filter((game) => game.appid && game.name).map((game) => {
+        const a = document.createElement("a");
+        a.className = "recent-game";
+        a.href = `https://store.steampowered.com/app/${game.appid}/`;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        const cover = document.createElement("img");
+        cover.className = "recent-cover";
+        cover.src = `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${game.appid}/capsule_184x69.jpg`;
+        cover.alt = "";
+        cover.loading = "lazy";
+        const name = Object.assign(document.createElement("span"), { className: "recent-name", textContent: game.name });
+        const hours = Object.assign(document.createElement("span"), {
+          className: "recent-hours",
+          textContent: game.hoursTwoWeeks ? `${game.hoursTwoWeeks} h past 2 weeks` : `${game.hours} h total`,
+        });
+        a.append(cover, name, hours);
+        const item = document.createElement("li");
+        item.appendChild(a);
+        return item;
+      });
+      byId("recent-list").replaceChildren(...rows);
+      byId("recent").hidden = rows.length === 0;
     }
 
     status();

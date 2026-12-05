@@ -6,13 +6,15 @@
    one answer.
 
      GET /
-       200 { "kick":    { "live", "title", "viewers", "category", "url" } | null,
+       200 { "kick":    { "live", "title", "viewers", "category", "url",
+                          "lastLive": { "at", "title", "category" } | null } | null,
              "youtube": { "id", "title", "url", "thumbnail", "published" } | null,
-             "steam":   { "online", "playing", "appid" } | null }
+             "steam":   { "online", "playing", "appid", "level", "games",
+                          "recent": [{ "appid", "name", "hours", "hoursTwoWeeks" }] } | null }
 
    Each part is null when that site doesn't answer, so one failing leaves the others.
-   Answers are reused for a while (Kick and Steam: 1 minute, YouTube: 30 minutes), however many
-   people have the page open.
+   Answers are reused for a while (Kick and "now playing": 1 minute, YouTube and the Steam profile:
+   30 minutes), however many people have the page open.
 
    Setup: see worker/README.md. Secret STEAM_API_KEY; ALLOWED_ORIGINS lists the sites that may read it. */
 
@@ -37,7 +39,7 @@ export default {
     const [kick, youtube, steam] = await Promise.all([
       part(cached(ctx, "kick", kickStatus, 60)),
       part(cached(ctx, "youtube", latestVideo, 30 * 60)),
-      part(cached(ctx, "steam", () => steamPlaying(env, ctx), 60)),
+      part(steamStatus(env, ctx)),
     ]);
     return reply({ kick, youtube, steam }, 200, { ...cors, "Cache-Control": "no-store" });
   },
@@ -56,20 +58,33 @@ async function cached(ctx, key, make, seconds) {
   return value;
 }
 
-/** Whether the Kick channel is live, from Kick's public channel data. */
+/** Whether the Kick channel is live, and its last stream, from Kick's public channel data. */
 async function kickStatus() {
-  const response = await fetch(`https://kick.com/api/v2/channels/${CHANNELS.kick}`, {
+  const response = await fetch(`https://kick.com/api/v1/channels/${CHANNELS.kick}`, {
     headers: { Accept: "application/json", "User-Agent": "Mozilla/5.0 (compatible; sylent.eu status)" },
   });
   if (!response.ok) throw new Error(`Kick: HTTP ${response.status}`);
-  const stream = (await response.json())?.livestream;
+  const channel = await response.json();
+  const stream = channel?.livestream;
   const live = Boolean(stream?.is_live);
+
+  // The newest finished stream (Kick keeps a list while the channel has past broadcasts).
+  const last = (channel?.previous_livestreams ?? [])
+    .filter((item) => item && !item.is_live && (item.start_time || item.created_at))
+    .sort((a, b) => Date.parse(b.start_time || b.created_at) - Date.parse(a.start_time || a.created_at))[0];
+  const kickDate = (value) => new Date(String(value).replace(" ", "T") + (/[zZ+]/.test(value) ? "" : "Z")).toISOString();
+
   return {
     live,
     title: live ? String(stream.session_title ?? "") : null,
     viewers: live ? Number(stream.viewer_count) || 0 : null,
     category: live ? (stream.categories?.[0]?.name ?? null) : null,
     url: `https://kick.com/${CHANNELS.kick}`,
+    lastLive: last ? {
+      at: kickDate(last.start_time || last.created_at),
+      title: String(last.session_title ?? ""),
+      category: last.categories?.[0]?.name ?? null,
+    } : null,
   };
 }
 
@@ -94,21 +109,65 @@ const decodeXml = (text) => text
   .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
   .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code))).replace(/&amp;/g, "&");
 
-/** Online on Steam, and the game being played (only when the profile's game details are public). */
-async function steamPlaying(env, ctx) {
+/**
+ * Steam: online and the game being played (asked every minute), plus the profile's level, number
+ * of games and recently played games (every 30 minutes). The games need the profile's
+ * "Game details" to be public; whatever Steam doesn't give is left null or empty.
+ */
+async function steamStatus(env, ctx) {
   if (!env.STEAM_API_KEY) return null;
   const steamid = await cached(ctx, "steamid", () => resolveSteamId(CHANNELS.steam, env), DAY);
   if (!steamid) return null;
-  const response = await fetch(`${STEAM_API}/ISteamUser/GetPlayerSummaries/v2/?` + new URLSearchParams({
-    key: env.STEAM_API_KEY, steamids: steamid,
-  }));
-  if (!response.ok) throw new Error(`GetPlayerSummaries: HTTP ${response.status}`);
-  const player = (await response.json())?.response?.players?.[0];
+  const quiet = (promise) => promise.catch((error) => { console.error(error); return null; });
+  const [now, profile] = await Promise.all([
+    quiet(cached(ctx, "steam-now", () => steamPlaying(steamid, env), 60)),
+    quiet(cached(ctx, "steam-profile", () => steamProfile(steamid, env), 30 * 60)),
+  ]);
+  if (!now && !profile) return null;
+  return {
+    online: now?.online ?? false,
+    playing: now?.playing ?? null,
+    appid: now?.appid ?? null,
+    level: profile?.level ?? null,
+    games: profile?.games ?? null,
+    recent: profile?.recent ?? [],
+  };
+}
+
+const steamCall = async (path, params, env) => {
+  const response = await fetch(`${STEAM_API}/${path}?` + new URLSearchParams({ key: env.STEAM_API_KEY, ...params }));
+  if (!response.ok) throw new Error(`${path}: HTTP ${response.status}`);
+  return (await response.json())?.response ?? {};
+};
+
+/** Online, and the game being played right now. */
+async function steamPlaying(steamid, env) {
+  const player = (await steamCall("ISteamUser/GetPlayerSummaries/v2/", { steamids: steamid }, env)).players?.[0];
   if (!player) return null;
   return {
     online: Number(player.personastate) > 0,
     playing: player.gameextrainfo ? String(player.gameextrainfo) : null,
     appid: player.gameid ? Number(player.gameid) : null,
+  };
+}
+
+/** Steam level, number of games owned, and the 3 games played most recently. */
+async function steamProfile(steamid, env) {
+  const hours = (minutes) => Math.round((Number(minutes) || 0) / 6) / 10;   // one decimal
+  const [level, owned, recent] = await Promise.all([
+    steamCall("IPlayerService/GetSteamLevel/v1/", { steamid }, env).catch(() => ({})),
+    steamCall("IPlayerService/GetOwnedGames/v1/", { steamid, include_played_free_games: "1" }, env).catch(() => ({})),
+    steamCall("IPlayerService/GetRecentlyPlayedGames/v1/", { steamid, count: "3" }, env).catch(() => ({})),
+  ]);
+  return {
+    level: Number.isInteger(level.player_level) ? level.player_level : null,
+    games: Number.isInteger(owned.game_count) ? owned.game_count : null,
+    recent: (recent.games ?? []).slice(0, 3).map((game) => ({
+      appid: Number(game.appid),
+      name: String(game.name ?? ""),
+      hours: hours(game.playtime_forever),
+      hoursTwoWeeks: hours(game.playtime_2weeks),
+    })),
   };
 }
 
