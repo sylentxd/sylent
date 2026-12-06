@@ -1,7 +1,7 @@
 /* sylent.eu: the status helper (a Cloudflare Worker)
 
-   sylent.eu shows whether the Kick channel is live, the newest YouTube video and the game being
-   played on Steam. A page can't ask those sites itself (they don't answer other websites' pages,
+   sylent.eu shows whether the Kick channel is live, the newest YouTube video, the game being
+   played on Steam and the song playing on Spotify. A page can't ask those sites itself (they don't answer other websites' pages,
    and Steam needs an API key, which must stay secret), so this Worker asks them and hands the page
    one answer.
 
@@ -10,13 +10,17 @@
                           "lastLive": { "at", "title", "category" } | null } | null,
              "youtube": { "id", "title", "url", "thumbnail", "published" } | null,
              "steam":   { "online", "playing", "appid", "level", "games",
-                          "recent": [{ "appid", "name", "hours", "hoursTwoWeeks" }] } | null }
+                          "recent": [{ "appid", "name", "hours", "hoursTwoWeeks" }] } | null,
+             "spotify": { "playing": true, "track", "artist", "album", "art", "url",
+                          "progressMs", "durationMs", "at" } | { "playing": false } | null }
 
    Each part is null when that site doesn't answer, so one failing leaves the others.
-   Answers are reused for a while (Kick and "now playing": 1 minute, YouTube and the Steam profile:
-   30 minutes), however many people have the page open.
+   Answers are reused for a while (Spotify: 30 seconds, Kick and "now playing": 1 minute, YouTube
+   and the Steam profile: 30 minutes), however many people have the page open.
 
-   Setup: see worker/README.md. Secret STEAM_API_KEY; ALLOWED_ORIGINS lists the sites that may read it. */
+   Setup: see worker/README.md. Secret STEAM_API_KEY; for Spotify the secrets SPOTIFY_CLIENT_ID,
+   SPOTIFY_CLIENT_SECRET and SPOTIFY_REFRESH_TOKEN (made once with worker/spotify-token.mjs);
+   ALLOWED_ORIGINS lists the sites that may read it. */
 
 const CHANNELS = {
   kick: "sylentxd",                         // kick.com/<this>
@@ -36,12 +40,13 @@ export default {
 
     // Each part separately: one site failing leaves the others.
     const part = (promise) => promise.catch((error) => { console.error(error); return null; });
-    const [kick, youtube, steam] = await Promise.all([
+    const [kick, youtube, steam, spotify] = await Promise.all([
       part(cached(ctx, "kick", kickStatus, 60)),
       part(cached(ctx, "youtube", latestVideo, 30 * 60)),
       part(steamStatus(env, ctx)),
+      part(spotifyStatus(env, ctx)),
     ]);
-    return reply({ kick, youtube, steam }, 200, { ...cors, "Cache-Control": "no-store" });
+    return reply({ kick, youtube, steam, spotify }, 200, { ...cors, "Cache-Control": "no-store" });
   },
 };
 
@@ -169,6 +174,60 @@ async function steamProfile(steamid, env) {
       hoursTwoWeeks: hours(game.playtime_2weeks),
     })),
   };
+}
+
+// --- Spotify ----------------------------------------------------------------------------------------
+
+/**
+ * The song (or podcast episode) playing on Spotify right now: { playing: true, track, artist, … },
+ * or { playing: false } when nothing is (paused, or Spotify closed). null without the secrets.
+ * Spotify only says this to an app the account owner allowed, once: that's the refresh token
+ * (worker/spotify-token.mjs), which the Worker swaps for a short-lived access token (kept 50 minutes).
+ */
+async function spotifyStatus(env, ctx) {
+  if (!env.SPOTIFY_CLIENT_ID || !env.SPOTIFY_CLIENT_SECRET || !env.SPOTIFY_REFRESH_TOKEN) return null;
+  return cached(ctx, "spotify-now", async () => {
+    const ask = (token) => fetch("https://api.spotify.com/v1/me/player/currently-playing?additional_types=track,episode", {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    let response = await ask(await cached(ctx, "spotify-token", () => spotifyToken(env), 50 * 60));
+    // The kept token stopped working early: get a new one and ask once more.
+    if (response.status === 401) response = await ask(await spotifyToken(env));
+    if (response.status === 204) return { playing: false };   // nothing playing (or Spotify closed)
+    if (!response.ok) throw new Error(`Spotify: HTTP ${response.status}`);
+    const data = await response.json();
+    const item = data?.item;
+    if (!data?.is_playing || !item) return { playing: false };   // paused, or an ad
+    const episode = item.type === "episode";
+    const images = (episode ? item.images : item.album?.images) ?? [];
+    return {
+      playing: true,
+      track: String(item.name ?? ""),
+      artist: episode ? String(item.show?.name ?? "") : (item.artists ?? []).map((artist) => artist.name).join(", "),
+      album: episode ? null : String(item.album?.name ?? ""),
+      art: images.at(-1)?.url ?? images[0]?.url ?? null,   // the smallest picture
+      url: String(item.external_urls?.spotify ?? "https://open.spotify.com/"),
+      progressMs: Number(data.progress_ms) || 0,
+      durationMs: Number(item.duration_ms) || 0,
+      at: Date.now(),   // when this was asked: progress moves on from here
+    };
+  }, 30);
+}
+
+/** A fresh access token (valid an hour) from the refresh token. */
+async function spotifyToken(env) {
+  const response = await fetch("https://accounts.spotify.com/api/token", {
+    method: "POST",
+    headers: {
+      Authorization: `Basic ${btoa(`${env.SPOTIFY_CLIENT_ID}:${env.SPOTIFY_CLIENT_SECRET}`)}`,
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: env.SPOTIFY_REFRESH_TOKEN }),
+  });
+  if (!response.ok) throw new Error(`Spotify token: HTTP ${response.status}`);
+  const token = (await response.json())?.access_token;
+  if (!token) throw new Error("Spotify token: none in the answer");
+  return token;
 }
 
 /** The 17-digit account id for a custom profile name (or the id itself). */

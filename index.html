@@ -231,6 +231,7 @@
       box-shadow: 0 0 8px var(--online);
     }
     .now a.now--live::before { background: var(--live); box-shadow: 0 0 8px var(--live); animation: pulse 1.4s ease-in-out infinite; }
+    .now a.now--spotify::before { background: #1db954; box-shadow: 0 0 8px #1db954; }
     .now a.now--past { color: var(--text-muted); }
     .now a.now--past::before { background: var(--text-muted); box-shadow: none; }
 
@@ -515,8 +516,8 @@
       setInterval(() => { if (!document.hidden) check(project, card); }, RECHECK_MS);
     }
 
-    /* Live on Kick (or when the last stream was), the newest YouTube video, and Steam (playing now,
-       recently played, level): from the status Worker (worker/status.js, see worker/README.md),
+    /* Live on Kick (or when the last stream was), the newest YouTube video, Steam (playing now,
+       recently played, level) and the song playing on Spotify: from the status Worker (worker/status.js, see worker/README.md),
        because these sites don't let other pages ask them directly. Asked every minute. */
     const STATUS_API = "https://sylent-status.marttinjx.workers.dev";
     const STATUS_MS = 60000;
@@ -544,7 +545,7 @@
       } catch {
         return;   // the Worker didn't answer: leave things as they are
       }
-      const { kick, youtube, steam } = answer ?? {};
+      const { kick, youtube, steam, spotify } = answer ?? {};
 
       byId("kick-live").hidden = !kick?.live;
 
@@ -556,6 +557,10 @@
       if (steam?.playing) {
         const store = steam.appid ? `https://store.steampowered.com/app/${steam.appid}/` : "https://steamcommunity.com/id/slntxd";
         now.push(link(store, "", "playing ", bold(steam.playing), " on Steam"));
+      }
+      if (spotify?.playing && spotify.track) {
+        const by = spotify.artist ? ` by ${spotify.artist}` : "";
+        now.push(link(spotify.url, "now--spotify", "listening to ", bold(spotify.track), by));
       }
       if (!kick?.live && kick?.lastLive?.at) {
         const what = kick.lastLive.category ? ` · ${kick.lastLive.category}` : "";
