@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Cheevio favicon: the mark (assets/mark.svg) on black. -->
+  <defs>
+    <mask id="cuts" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+      <rect width="100" height="100" fill="#fff"/>
+      <rect x="0" y="46" width="100" height="8" fill="#000"/>
+      <rect x="46" y="0" width="8" height="100" fill="#000"/>
+    </mask>
+  </defs>
+  <rect width="100" height="100" rx="22" fill="#000"/>
+  <g transform="translate(9 9) scale(0.82)">
+    <circle cx="50" cy="50" r="38" fill="none" stroke="#aa0030" stroke-width="24" mask="url(#cuts)"/>
+    <path d="M40 38.5C32 38.5 32 48 43.5 48.5M60 38.5C68 38.5 68 48 56.5 48.5" fill="none" stroke="#aa0030" stroke-width="3.2" stroke-linecap="round"/>
+    <path fill="#aa0030" d="M39 36h22a11 15 0 0 1-22 0Z"/>
+    <path fill="#aa0030" d="M47.5 50h5l1 6h-7Z"/>
+    <rect fill="#aa0030" x="44" y="56" width="12" height="3"/>
+    <rect fill="#aa0030" x="41" y="59" width="18" height="4"/>
+  </g>
+</svg>

@@ -159,7 +159,7 @@
     .project:hover,
     .project:focus-visible { border-color: var(--line-hover); outline: none; }
     .project-name { font-size: 1.5rem; font-style: italic; font-weight: 600; letter-spacing: -0.04em; line-height: 1.1; }
-    .project-logo { display: block; width: auto; height: 3.4rem; max-width: 100%; }
+    .project-logo { display: block; width: 3.4rem; height: 3.4rem; border-radius: 22%; box-shadow: 0 0 0 1px var(--line); }
     .project-about { grid-row: 1; grid-column: 2; color: var(--text-soft); font-size: 0.75rem; line-height: 1.4; }
     .project-meta { grid-column: 1 / 3; color: var(--footer-link); font-size: 0.75rem; }
     .project-meta:empty { display: none; }
@@ -232,6 +232,7 @@
     }
     .now a.now--live::before { background: var(--live); box-shadow: 0 0 8px var(--live); animation: pulse 1.4s ease-in-out infinite; }
     .now a.now--spotify::before { background: #1db954; box-shadow: 0 0 8px #1db954; }
+    .now-time { color: var(--text-muted); font-variant-numeric: tabular-nums; }
     .now a.now--past { color: var(--text-muted); }
     .now a.now--past::before { background: var(--text-muted); box-shadow: none; }
 
@@ -379,13 +380,13 @@
          offline   it doesn't answer.
        Under the name: its version (counted like dealium's footer: one version per commit), when it
        was last deployed, and when its data last changed.
-       To add a project, add an entry to PROJECTS: `logo` is a picture of its name (in assets/; leave
-       it out to show `name` as text) and `about` a short description beside it (keep it to about 80 characters, so it stays within
+       To add a project, add an entry to PROJECTS: `logo` is its icon (the site's favicon, as an SVG in
+       assets/, so it stays sharp; leave it out to show `name` as text) and `about` a short description beside it (keep it to about 80 characters, so it stays within
        the logo's height). */
     const PROJECTS = [
       {
         name: "dealium",
-        logo: "assets/dealium-logo.png",                  // the wordmark with "game deals, together"
+        logo: "assets/dealium-icon.svg",                  // dealium's favicon: the D (a copy of its assets/favicon.svg)
         about: "Steam games 90% off or more, sale countdowns and deals from your wishlist.",
         url: "https://dealium.sylent.eu/",
         check: "https://dealium.sylent.eu/data.json",    // must allow other sites to read it (GitHub Pages does)
@@ -394,7 +395,7 @@
       },
       {
         name: "Cheevio",
-        logo: "assets/cheevio-logo.png",                  // the wordmark with "achievement hunting"
+        logo: "assets/cheevio-icon.svg",                  // Cheevio's favicon: the O (a copy of its assets/favicon.svg)
         about: "Steam achievement tracking: perfect games, completion and your rarest unlocks.",
         url: "https://cheevio.sylent.eu/",
         check: "https://cheevio.sylent.eu/",              // no data file: the page itself answering means online
@@ -518,9 +519,10 @@
 
     /* Live on Kick (or when the last stream was), the newest YouTube video, Steam (playing now,
        recently played, level) and the song playing on Spotify: from the status Worker (worker/status.js, see worker/README.md),
-       because these sites don't let other pages ask them directly. Asked every minute. */
+       because these sites don't let other pages ask them directly. Asked every 10 seconds while the
+       page is in view (and right away when it comes back into view), so Steam and Spotify stay live. */
     const STATUS_API = "https://sylent-status.marttinjx.workers.dev";
-    const STATUS_MS = 60000;
+    const STATUS_MS = 10000;
     const byId = (id) => document.getElementById(id);
 
     function link(href, className, ...parts) {
@@ -558,9 +560,15 @@
         const store = steam.appid ? `https://store.steampowered.com/app/${steam.appid}/` : "https://steamcommunity.com/id/slntxd";
         now.push(link(store, "", "playing ", bold(steam.playing), " on Steam"));
       }
-      if (spotify?.playing && spotify.track) {
-        const by = spotify.artist ? ` by ${spotify.artist}` : "";
-        now.push(link(spotify.url, "now--spotify", "listening to ", bold(spotify.track), by));
+      song = spotify?.playing && spotify.track ? spotify : null;
+      if (song) {
+        const by = song.artist ? ` by ${song.artist}` : "";
+        const time = Object.assign(document.createElement("span"), { className: "now-time" });
+        now.push(link(song.url, "now--spotify", "listening to ", bold(song.track), by, time));
+        songTime = time;
+        tickSong();
+      } else {
+        songTime = null;
       }
       if (!kick?.live && kick?.lastLive?.at) {
         const what = kick.lastLive.category ? ` · ${kick.lastLive.category}` : "";
@@ -614,8 +622,27 @@
       byId("recent").hidden = rows.length === 0;
     }
 
+    /* The song's place ("1:52 / 3:16") moves on every second between the answers. When the song
+       should be over, the Worker is asked again right away, so the next one shows without waiting. */
+    let song = null;        // Spotify's last answer while something plays
+    let songTime = null;    // its "1:52 / 3:16"
+    let askedAtEnd = "";    // the song the end-of-song question was for (asked once)
+    const mmss = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+    function tickSong() {
+      if (!song || !songTime || !song.durationMs) { if (songTime) songTime.textContent = ""; return; }
+      const at = song.progressMs + (Date.now() - song.at);
+      songTime.textContent = ` · ${mmss(Math.min(at, song.durationMs))} / ${mmss(song.durationMs)}`;
+      const key = `${song.url}@${song.at - song.progressMs}`;
+      if (at > song.durationMs + 1500 && askedAtEnd !== key && !document.hidden) {
+        askedAtEnd = key;
+        status();
+      }
+    }
+    setInterval(tickSong, 1000);
+
     status();
     setInterval(() => { if (!document.hidden) status(); }, STATUS_MS);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) status(); });
   </script>
 </body>
 </html>

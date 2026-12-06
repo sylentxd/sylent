@@ -15,8 +15,9 @@
                           "progressMs", "durationMs", "at" } | { "playing": false } | null }
 
    Each part is null when that site doesn't answer, so one failing leaves the others.
-   Answers are reused for a while (Spotify: 30 seconds, Kick and "now playing": 1 minute, YouTube
-   and the Steam profile: 30 minutes), however many people have the page open.
+   Answers are reused for a while (Spotify: 5 seconds, Steam "now playing": 15 seconds, Kick:
+   1 minute, YouTube and the Steam profile: 30 minutes), however many people have the page open.
+   The page asks every 10 seconds, so Steam and Spotify are close to live.
 
    Setup: see worker/README.md. Secret STEAM_API_KEY; for Spotify the secrets SPOTIFY_CLIENT_ID,
    SPOTIFY_CLIENT_SECRET and SPOTIFY_REFRESH_TOKEN (made once with worker/spotify-token.mjs);
@@ -125,7 +126,7 @@ async function steamStatus(env, ctx) {
   if (!steamid) return null;
   const quiet = (promise) => promise.catch((error) => { console.error(error); return null; });
   const [now, profile] = await Promise.all([
-    quiet(cached(ctx, "steam-now", () => steamPlaying(steamid, env), 60)),
+    quiet(cached(ctx, "steam-now", () => steamPlaying(steamid, env), 15)),
     quiet(cached(ctx, "steam-profile", () => steamProfile(steamid, env), 30 * 60)),
   ]);
   if (!now && !profile) return null;
@@ -211,7 +212,7 @@ async function spotifyStatus(env, ctx) {
       durationMs: Number(item.duration_ms) || 0,
       at: Date.now(),   // when this was asked: progress moves on from here
     };
-  }, 30);
+  }, 5);
 }
 
 /** A fresh access token (valid an hour) from the refresh token. */
