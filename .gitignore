@@ -1,0 +1,4 @@
+# Wrangler (Cloudflare) local cache: account details, nothing the site needs
+.wrangler/
+node_modules/
+.dev.vars
