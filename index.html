@@ -391,6 +391,15 @@
         repo: "sylentxd/dealium",
         workflow: "update-and-deploy.yml",
       },
+      {
+        name: "Cheevio",
+        logo: "assets/cheevio-logo.png",                  // the wordmark with "achievement hunting"
+        about: "Steam achievement tracking: perfect games, completion and your rarest unlocks.",
+        url: "https://cheevio.sylent.eu/",
+        check: "https://cheevio.sylent.eu/",              // no data file: the page itself answering means online
+        repo: "sylentxd/cheevio",
+        // No workflow: GitHub Pages publishes it straight from the branch, so there is no deploy run to watch.
+      },
     ];
 
     const RECHECK_MS = 2 * 60000;
