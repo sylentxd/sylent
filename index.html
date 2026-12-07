@@ -415,7 +415,7 @@
         url: "https://spotted.sylent.eu/",
         check: "https://spotted.sylent.eu/",              // no data file: the page itself answering means online
         repo: "sylentxd/spotted",
-        // No workflow: GitHub Pages publishes it straight from the branch.
+        workflow: "deploy.yml",                           // GitHub Actions publishes it (js/updating.js watches the same run)
       },
     ];
 
