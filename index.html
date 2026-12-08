@@ -115,6 +115,74 @@
       color: var(--footer-credit);
       font-size: 0.8125rem;
     }
+    /* "Report an issue": a pill at the right end of the footer bar (on the right-hand links' cell), or
+       centred under the bar when the bar is too narrow for both (the container query). */
+    .site-footer { container: footer / inline-size; }
+    .footer-links--right { grid-row: 1; grid-column: 3; }
+    .footer-report {
+      grid-row: 1; grid-column: 3; justify-self: end;
+      display: inline-flex; align-items: center; gap: 0.45rem;
+      margin-bottom: 0.35rem; padding: 0.42rem 0.95rem 0.42rem 0.8rem;
+      border: 1px solid #333; border-radius: 999px; background: rgba(255, 255, 255, 0.03);
+      color: #c4c4c4; font-size: 0.875rem; font-weight: 500; text-decoration: none; white-space: nowrap;
+      transition: color 0.25s, border-color 0.25s, background 0.25s;
+    }
+    .footer-report:hover, .footer-report:focus-visible { color: #fff; border-color: #e0204f; background: rgba(224, 32, 79, 0.14); outline: none; }
+    .footer-report-icon { flex: none; color: #ff4d6d; }
+    @container footer (max-width: 980px) {
+      .footer-report { grid-row: 2; grid-column: 1 / -1; justify-self: center; margin: 0.75rem 0 0; }
+    }
+    /* So it gets noticed: every 6 seconds the icon wiggles and a crimson ring pulses out of the pill.
+       Calm again on hover, and off for people who ask for less motion. */
+    .footer-report { position: relative; }
+    .footer-report::after {
+      content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none;
+      box-shadow: 0 0 0 0 rgba(224, 32, 79, 0.55);
+      animation: report-ring 6s ease-out 1.5s infinite;
+    }
+    .footer-report-icon { transform-origin: 50% 90%; animation: report-wiggle 6s ease-in-out 1.5s infinite; }
+    .footer-report:hover::after, .footer-report:focus-visible::after,
+    .footer-report:hover .footer-report-icon, .footer-report:focus-visible .footer-report-icon { animation: none; }
+    @keyframes report-ring {
+      0% { box-shadow: 0 0 0 0 rgba(224, 32, 79, 0.55); }
+      18%, 100% { box-shadow: 0 0 0 0.6rem rgba(224, 32, 79, 0); }
+    }
+    @keyframes report-wiggle {
+      0%, 14%, 100% { transform: none; }
+      2% { transform: rotate(-16deg) scale(1.15); }
+      5% { transform: rotate(14deg) scale(1.15); }
+      8% { transform: rotate(-10deg) scale(1.1); }
+      11% { transform: rotate(6deg); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .footer-report::after, .footer-report-icon { animation: none; }
+    }
+
+    /* The contact form: a dialog over the page, opened by #contact (the other sites link to
+       sylent.eu/?site=Cheevio#contact, which picks that site). Sent to a private Discord channel. */
+    .contact { width: min(calc(100% - 2rem), 28rem); padding: 0; border: 1px solid var(--line-hover); border-radius: 0.9rem; background: var(--card-bg); color: var(--text); font-family: inherit; }
+    .contact::backdrop { background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(4px); }
+    .contact-form { display: grid; gap: 0.9rem; padding: 1.4rem 1.4rem 1.2rem; }
+    .contact-head { display: flex; align-items: start; justify-content: space-between; gap: 1rem; }
+    .contact-title { margin: 0; font-size: 1.15rem; font-weight: 600; }
+    .contact-lead { margin: 0.25rem 0 0; color: var(--text-soft); font-size: 0.8rem; line-height: 1.45; }
+    .contact-close { padding: 0.1rem 0.4rem; border: 0; background: none; color: var(--text-muted); font: inherit; font-size: 1.3rem; line-height: 1; cursor: pointer; }
+    .contact-close:hover, .contact-close:focus-visible { color: var(--text); outline: none; }
+    .contact-field { display: grid; gap: 0.35rem; color: var(--text-soft); font-size: 0.75rem; }
+    .contact-field select, .contact-field textarea, .contact-field input {
+      width: 100%; box-sizing: border-box; padding: 0.6rem 0.75rem; border: 1px solid var(--line-hover); border-radius: 0.55rem;
+      background: #0d0d0d; color: var(--text); font: inherit; font-size: 0.875rem; transition: border-color 0.2s;
+    }
+    .contact-field textarea { min-height: 7.5rem; resize: vertical; line-height: 1.45; }
+    .contact-field select:focus, .contact-field textarea:focus, .contact-field input:focus { border-color: var(--text-soft); outline: none; }
+    .contact-trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }   /* bots fill it in, people never see it */
+    .contact-foot { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    .contact-status { color: var(--text-muted); font-size: 0.75rem; }
+    .contact-status--error { color: var(--offline); }
+    .contact-status--sent { color: var(--online); }
+    .contact-send { padding: 0.6rem 1.3rem; border: 0; border-radius: 999px; background: var(--text); color: #000; font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: opacity 0.2s, transform 0.2s; }
+    .contact-send:hover, .contact-send:focus-visible { transform: translateY(-1px); outline: none; }
+    .contact-send:disabled { opacity: 0.5; cursor: default; transform: none; }
 
     /* Projects: one card each, with its status (online, updating, offline). */
     /* Header: the S logo, centred, with a line under it. */
@@ -432,7 +500,43 @@
       <span class="footer-separator" aria-hidden="true">|</span>
       <a href="https://spotted.sylent.eu/">Spotted</a>
     </span>
+    <a class="footer-report" href="#contact" title="Something broken, or a question? Send me a message"><svg class="footer-report-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 20.5l1.6-5.3A8.4 8.4 0 1 1 21 11.5Z"/><path d="M12 7.5v4.5"/><path d="M12 15.5h.01"/></svg>Report an issue</a>
   </nav>
+
+  <!-- The contact form (#contact): see the script at the bottom. -->
+  <dialog class="contact" id="contact" aria-labelledby="contact-title">
+    <form class="contact-form" id="contact-form">
+      <div class="contact-head">
+        <div>
+          <h2 class="contact-title" id="contact-title">Report an issue</h2>
+          <p class="contact-lead">Something broken, or a question about one of my sites? Tell me here and it comes straight to me.</p>
+        </div>
+        <button class="contact-close" type="button" id="contact-close" aria-label="Close">×</button>
+      </div>
+      <label class="contact-field">Which site?
+        <select name="site">
+          <option>Dealium</option>
+          <option>Cheevio</option>
+          <option>Spotted</option>
+          <option>Dopamine</option>
+          <option>sylent.eu</option>
+          <option>Something else</option>
+        </select>
+      </label>
+      <label class="contact-field">What happened?
+        <textarea name="message" required minlength="10" maxlength="2000"
+                  placeholder="What you did, what you expected, and what happened instead. A link to the page helps."></textarea>
+      </label>
+      <label class="contact-field">How can I reply? (optional)
+        <input name="contact" maxlength="200" autocomplete="off" placeholder="Discord name, Steam profile or email">
+      </label>
+      <label class="contact-trap" aria-hidden="true">Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label>
+      <div class="contact-foot">
+        <span class="contact-status" id="contact-status" role="status"></span>
+        <button class="contact-send" type="submit">Send</button>
+      </div>
+    </form>
+  </dialog>
 
   <script>
     /* Each project's status, checked when the page opens and every 2 minutes:
@@ -782,6 +886,66 @@
     status();
     setInterval(() => { if (!document.hidden) status(); }, STATUS_MS);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) status(); });
+  </script>
+  <script>
+    /* The contact form: opens on #contact (?site=Cheevio picks the site), sends to the status Worker's
+       /contact, which passes it on to a private Discord channel. */
+    (() => {
+      const CONTACT_API = "https://sylent-status.marttinjx.workers.dev/contact";
+      const dialog = document.getElementById("contact");
+      const form = document.getElementById("contact-form");
+      const status = document.getElementById("contact-status");
+      const send = form.querySelector(".contact-send");
+
+      function open() {
+        const site = new URLSearchParams(location.search).get("site");
+        const option = [...form.site.options].find((item) => item.value.toLowerCase() === String(site).toLowerCase());
+        if (option) form.site.value = option.value;
+        if (!dialog.open) dialog.showModal();
+        form.message.focus();
+      }
+      function close() {
+        if (dialog.open) dialog.close();
+      }
+      // Closing (×, Escape or a click outside) takes #contact and ?site off the address.
+      dialog.addEventListener("close", () => {
+        if (location.hash === "#contact" || location.search) history.replaceState(null, "", location.pathname);
+      });
+      dialog.addEventListener("click", (event) => { if (event.target === dialog) close(); });
+      document.getElementById("contact-close").addEventListener("click", close);
+      window.addEventListener("hashchange", () => { if (location.hash === "#contact") open(); });
+      if (location.hash === "#contact") open();
+
+      function say(text, kind = "") {
+        status.textContent = text;
+        status.className = `contact-status${kind ? ` contact-status--${kind}` : ""}`;
+      }
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        send.disabled = true;
+        say("Sending…");
+        try {
+          const response = await fetch(CONTACT_API, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              site: form.site.value, message: form.message.value, contact: form.contact.value, website: form.website.value,
+            }),
+            signal: AbortSignal.timeout(15000),
+          });
+          const answer = await response.json().catch(() => null);
+          if (!response.ok) throw new Error(answer?.error || "It didn't go through. Try again in a minute.");
+          form.message.value = "";
+          say("Sent, thank you! I'll look into it.", "sent");
+          setTimeout(() => { close(); say(""); }, 2500);
+        } catch (error) {
+          say(error.name === "TimeoutError" ? "No answer. Try again in a minute." : error.message, "error");
+        } finally {
+          send.disabled = false;
+        }
+      });
+    })();
   </script>
 </body>
 </html>

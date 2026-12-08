@@ -14,6 +14,14 @@
              "spotify": { "playing": true, "track", "artist", "album", "art", "url",
                           "progressMs", "durationMs", "at" } | { "playing": false } | null }
 
+     POST /contact   { "site", "message", "contact", "website" }   (JSON)
+       200 { "sent": true }   400 { "error" }   429 { "error" } (too many from this visitor)
+           The "Report an issue" form (sylent.eu/#contact, linked from every site's footer): the
+           message goes to a private Discord channel (the DISCORD_WEBHOOK secret: the channel's
+           webhook address). "site" is one of CONTACT_SITES, "contact" optional (how to answer),
+           "website" a field people don't see: filled in, it's a bot, which is told it was sent.
+           At most CONTACT_PER_HOUR a visitor (by IP address, not kept or sent anywhere).
+
    Each part is null when that site doesn't answer, so one failing leaves the others.
    Answers are reused for a while (Spotify: 5 seconds, Steam "now playing": 15 seconds, Kick:
    1 minute, YouTube and the Steam profile: 30 minutes), however many people have the page open.
@@ -21,7 +29,7 @@
 
    Setup: see worker/README.md. Secret STEAM_API_KEY; for Spotify the secrets SPOTIFY_CLIENT_ID,
    SPOTIFY_CLIENT_SECRET and SPOTIFY_REFRESH_TOKEN (made once with worker/spotify-token.mjs);
-   ALLOWED_ORIGINS lists the sites that may read it. */
+   DISCORD_WEBHOOK for the contact form; ALLOWED_ORIGINS lists the sites that may read it. */
 
 const CHANNELS = {
   kick: "sylentxd",                         // kick.com/<this>
@@ -36,6 +44,7 @@ export default {
   async fetch(request, env, ctx) {
     const cors = corsHeaders(request, env);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
+    if (new URL(request.url).pathname === "/contact") return contact(request, env, cors);
     if (request.method !== "GET") return reply({ error: "Only GET is supported." }, 405, cors);
     if (new URL(request.url).pathname !== "/") return reply({ error: "Not found." }, 404, cors);
 
@@ -50,6 +59,54 @@ export default {
     return reply({ kick, youtube, steam, spotify }, 200, { ...cors, "Cache-Control": "no-store" });
   },
 };
+
+// --- The contact form -----------------------------------------------------------------------------
+
+const CONTACT_SITES = ["sylent.eu", "Dealium", "Cheevio", "Spotted", "Dopamine", "Something else"];
+const CONTACT_PER_HOUR = 5;
+
+async function contact(request, env, cors) {
+  if (request.method !== "POST") return reply({ error: "Send the form with POST." }, 405, cors);
+  if (!cors["Access-Control-Allow-Origin"]) return reply({ error: "Not allowed from this page." }, 403, cors);
+  if (!env.DISCORD_WEBHOOK) return reply({ error: "The contact form isn't set up yet." }, 503, cors);
+
+  const form = await request.json().catch(() => null);
+  if (!form || typeof form !== "object") return reply({ error: "Something went wrong with the form. Try again." }, 400, cors);
+  if (String(form.website ?? "").trim()) return reply({ sent: true }, 200, cors);   // the hidden field: a bot
+  const site = CONTACT_SITES.includes(form.site) ? form.site : "Something else";
+  const message = String(form.message ?? "").trim();
+  const from = String(form.contact ?? "").trim().slice(0, 200);
+  if (message.length < 10) return reply({ error: "Tell me a little more (at least 10 characters)." }, 400, cors);
+  if (message.length > 2000) return reply({ error: "That's a bit long: keep it under 2,000 characters." }, 400, cors);
+
+  // A few messages an hour per visitor, counted in this data centre's cache (the IP isn't kept anywhere else).
+  const visitor = request.headers.get("CF-Connecting-IP") ?? "unknown";
+  const key = new Request(`https://status.cache/contact/${encodeURIComponent(visitor)}`);
+  const count = Number(await (await caches.default.match(key))?.text()) || 0;
+  if (count >= CONTACT_PER_HOUR) return reply({ error: "That's a lot of messages: try again in an hour." }, 429, cors);
+  await caches.default.put(key, new Response(String(count + 1), { headers: { "Cache-Control": "max-age=3600" } }));
+
+  const response = await fetch(env.DISCORD_WEBHOOK, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      username: "sylent.eu contact",
+      allowed_mentions: { parse: [] },   // an @everyone in the message stays plain text
+      embeds: [{
+        title: `Report: ${site}`,
+        description: message,
+        color: 0xe0204f,
+        fields: [{ name: "Reply to", value: from || "(not given)" }],
+        timestamp: new Date().toISOString(),
+      }],
+    }),
+  });
+  if (!response.ok) {
+    console.error("contact: Discord answered", response.status);
+    return reply({ error: "It didn't go through. Try again in a minute." }, 502, cors);
+  }
+  return reply({ sent: true }, 200, cors);
+}
 
 /** A value from the Worker's cache, or made by `make` and kept for `seconds`. */
 async function cached(ctx, key, make, seconds) {
@@ -246,7 +303,7 @@ async function resolveSteamId(name, env) {
 function corsHeaders(request, env) {
   const origin = request.headers.get("Origin") ?? "";
   const allowed = (env.ALLOWED_ORIGINS ?? "").split(",").map((item) => item.trim()).filter(Boolean);
-  const headers = { "Access-Control-Allow-Methods": "GET, OPTIONS", Vary: "Origin" };
+  const headers = { "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type", Vary: "Origin" };
   if (allowed.includes(origin)) headers["Access-Control-Allow-Origin"] = origin;
   return headers;
 }
