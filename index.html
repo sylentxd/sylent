@@ -212,6 +212,10 @@
       .project:hover, .project:focus-visible,
       .project:hover .project-logo, .project:focus-visible .project-logo { transform: none; }
     }
+    /* A live number under the description ("85 deals right now"), the number in the project's colour. */
+    .project-stat { color: var(--text-soft); font-size: 0.75rem; }
+    .project-stat:empty { display: none; }
+    .project-stat b { color: var(--accent, var(--text)); font-weight: 700; font-variant-numeric: tabular-nums; }
     .project-meta { grid-column: 1 / 3; color: var(--footer-link); font-size: 0.75rem; }
     .project-meta:empty { display: none; }
 
@@ -450,6 +454,12 @@
         check: "https://dealium.sylent.eu/data.json",    // must allow other sites to read it (GitHub Pages does)
         repo: "sylentxd/dealium",
         workflow: "update-and-deploy.yml",
+        // Its data file (already loaded for the status): the different Steam games on sale on the page.
+        stat: async (data) => {
+          const groups = [...(data?.dealTiers ?? []), ...(data?.priceGroups ?? []), ...(data?.historicalDeals ?? [])];
+          const deals = new Set(groups.flatMap((group) => group.games ?? []).map((game) => game.appid)).size;
+          return deals ? [deals, "Steam deals right now"] : null;
+        },
       },
       {
         name: "Cheevio",
@@ -460,6 +470,11 @@
         check: "https://cheevio.sylent.eu/",              // no data file: the page itself answering means online
         repo: "sylentxd/cheevio",
         workflow: "deploy.yml",                           // GitHub Actions publishes it (js/updating.js watches the same run)
+        // Its helper (which must list this site in ALLOWED_ORIGINS): how many hunters are on the scoreboard.
+        stat: async () => {
+          const board = await askJson("https://cheevio.marttinjx.workers.dev/scoreboard?limit=1");
+          return board?.total ? [board.total, "hunters on the scoreboard"] : null;
+        },
       },
       {
         name: "Spotted",
@@ -470,6 +485,11 @@
         check: "https://spotted.sylent.eu/",              // no data file: the page itself answering means online
         repo: "sylentxd/spotted",
         workflow: "deploy.yml",                           // GitHub Actions publishes it (js/updating.js watches the same run)
+        // Its helper (which must list this site in ALLOWED_ORIGINS): how many tankers are on the scoreboard.
+        stat: async () => {
+          const board = await askJson("https://spotted.marttinjx.workers.dev/scoreboard?limit=1");
+          return board?.total ? [board.total, "tankers on the scoreboard"] : null;
+        },
       },
       {
         name: "Dopamine",
@@ -480,6 +500,14 @@
         check: "https://dopamine.sylent.eu/",             // no data file: the page itself answering means online
         repo: "sylentxd/dopamine",
         // No workflow: GitHub Pages publishes it straight from the branch, so there is no deploy run to watch.
+        // Spotted's helper: the clan's members, and how many of them played in the last 7 days.
+        stat: async () => {
+          const clan = await askJson("https://spotted.marttinjx.workers.dev/clan?tag=D4ME");
+          const members = clan?.members ?? [];
+          if (!members.length) return null;
+          const weekAgo = Date.now() / 1000 - 7 * 86400;
+          return [members.length, "members", members.filter((member) => member.lastBattle > weekAgo).length, "played this week"];
+        },
       },
     ];
 
@@ -496,6 +524,31 @@
         if (Math.abs(seconds) >= size) return relative.format(Math.round(seconds / size), unit);
       }
       return "just now";
+    }
+
+    /** JSON from an address, or null when it doesn't answer within 8 seconds. */
+    async function askJson(address) {
+      try {
+        const response = await fetch(address, { cache: "no-store", signal: AbortSignal.timeout(8000) });
+        return response.ok ? await response.json() : null;
+      } catch {
+        return null;
+      }
+    }
+
+    /** "85 Steam deals right now", the numbers in bold: from the project's stat (pairs of number and words). */
+    async function showStat(project, data, card) {
+      if (!project.stat) return;
+      let parts = null;
+      try { parts = await project.stat(data); } catch { /* leave the last one up */ return; }
+      if (!parts) return;
+      const line = card.querySelector(".project-stat");
+      const pieces = [];
+      for (let i = 0; i < parts.length; i += 2) {
+        if (pieces.length) pieces.push(" · ");
+        pieces.push(Object.assign(document.createElement("b"), { textContent: Number(parts[i]).toLocaleString("en") }), ` ${parts[i + 1]}`);
+      }
+      line.replaceChildren(...pieces);
     }
 
     /** The project's data, or null when it doesn't answer within 8 seconds. */
@@ -564,7 +617,9 @@
       const title = document.createElement("span");
       title.className = "project-title";
       title.textContent = project.name;
-      about.append(title, project.about ?? "");
+      const stat = document.createElement("span");
+      stat.className = "project-stat";
+      about.append(title, project.about ?? "", stat);
       return card;
     }
 
@@ -573,6 +628,7 @@
       if (building) project.version = null;             // a new one is on its way: ask again afterwards
       else project.version ??= await version(project);  // otherwise once: it only changes on a rebuild
       const state = building ? "updating" : data ? "online" : "offline";
+      showStat(project, data, card);
       const status = card.querySelector(".status");
       status.className = `status status--${state}`;
       status.textContent = state;
