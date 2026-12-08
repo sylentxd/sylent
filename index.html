@@ -539,7 +539,8 @@
          updating  GitHub is rebuilding it right now (its "Update data and deploy" workflow is running);
          offline   it doesn't answer.
        Under the name: its version (counted like dealium's footer: one version per commit), when it
-       was last deployed, and when its data last changed.
+       was last deployed (both from the status Worker's /projects, which lists each repo and its deploy
+       workflow in REPOS: add a new project there too), and when its data last changed (its `stat`).
        To add a project, add an entry to PROJECTS: `logo` is its icon (the site's favicon, as an SVG in
        assets/, so it stays sharp; leave it out to show `name` as text) and `about` a short description under its name beside it (keep it to
        one line, about 40 characters). */
@@ -552,12 +553,11 @@
         url: "https://dealium.sylent.eu/",
         check: "https://dealium.sylent.eu/data.json",    // must allow other sites to read it (GitHub Pages does)
         repo: "sylentxd/dealium",
-        workflow: "update-and-deploy.yml",
         // Its data file (already loaded for the status): the different Steam games on sale on the page.
         stat: async (data) => {
           const groups = [...(data?.dealTiers ?? []), ...(data?.priceGroups ?? []), ...(data?.historicalDeals ?? [])];
           const deals = new Set(groups.flatMap((group) => group.games ?? []).map((game) => game.appid)).size;
-          return deals ? [deals, "Steam deals right now"] : null;
+          return { parts: deals ? [deals, "Steam deals right now"] : null, updated: data?.updated };
         },
       },
       {
@@ -568,11 +568,11 @@
         url: "https://cheevio.sylent.eu/",
         check: "https://cheevio.sylent.eu/",              // no data file: the page itself answering means online
         repo: "sylentxd/cheevio",
-        workflow: "deploy.yml",                           // GitHub Actions publishes it (js/updating.js watches the same run)
         // Its helper (which must list this site in ALLOWED_ORIGINS): how many hunters are on the scoreboard.
         stat: async () => {
           const board = await askJson("https://cheevio.marttinjx.workers.dev/scoreboard?limit=1");
-          return board?.total ? [board.total, "hunters on the scoreboard"] : null;
+          // latest: when its scoreboard last counted a player (seconds)
+          return board ? { parts: board.total ? [board.total, "hunters on the scoreboard"] : null, updated: board.latest } : null;
         },
       },
       {
@@ -583,11 +583,10 @@
         url: "https://spotted.sylent.eu/",
         check: "https://spotted.sylent.eu/",              // no data file: the page itself answering means online
         repo: "sylentxd/spotted",
-        workflow: "deploy.yml",                           // GitHub Actions publishes it (js/updating.js watches the same run)
         // Its helper (which must list this site in ALLOWED_ORIGINS): how many tankers are on the scoreboard.
         stat: async () => {
           const board = await askJson("https://spotted.marttinjx.workers.dev/scoreboard?limit=1");
-          return board?.total ? [board.total, "tankers on the scoreboard"] : null;
+          return board ? { parts: board.total ? [board.total, "tankers on the scoreboard"] : null, updated: board.latest } : null;
         },
       },
       {
@@ -598,23 +597,23 @@
         url: "https://dopamine.sylent.eu/",
         check: "https://dopamine.sylent.eu/",             // no data file: the page itself answering means online
         repo: "sylentxd/dopamine",
-        // No workflow: GitHub Pages publishes it straight from the branch, so there is no deploy run to watch.
         // Spotted's helper: the clan's members, and how many of them played in the last 7 days.
         stat: async () => {
           const clan = await askJson("https://spotted.marttinjx.workers.dev/clan?tag=D4ME");
           const members = clan?.members ?? [];
           if (!members.length) return null;
           const weekAgo = Date.now() / 1000 - 7 * 86400;
-          return [members.length, "members", members.filter((member) => member.lastBattle > weekAgo).length, "played this week"];
+          // at: when the helper last asked Wargaming about the clan (seconds)
+          return { parts: [members.length, "members", members.filter((member) => member.lastBattle > weekAgo).length, "played this week"], updated: clan.at };
         },
       },
     ];
 
     const RECHECK_MS = 2 * 60000;
-    const RUNNING = ["queued", "in_progress", "waiting", "requested", "pending"];
-    const github = (path) => fetch(`https://api.github.com/repos/${path}`,
-      { cache: "no-store", headers: { Accept: "application/vnd.github+json" } });
-    const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+    // Version and deploys of every project, from the status Worker (worker/status.js, GET /projects), which
+    // asks GitHub once for everyone: GitHub lets each visitor ask only 60 times an hour.
+    const PROJECTS_API = "https://sylent-status.marttinjx.workers.dev/projects";
+    const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto", style: "short" });   // "35 min. ago": the line fits on one row
 
     /** "2 hours ago", "yesterday". */
     function timeAgo(value) {
@@ -635,11 +634,16 @@
       }
     }
 
-    /** "85 Steam deals right now", the numbers in bold: from the project's stat (pairs of number and words). */
-    async function showStat(project, data, card) {
-      if (!project.stat) return;
-      let parts = null;
-      try { parts = await project.stat(data); } catch { /* leave the last one up */ return; }
+    /**
+     * "85 Steam deals right now", the numbers in bold, from the project's stat: { parts (pairs of number
+     * and words), updated (when its data last changed: a date, or Unix seconds) }. null: leave what's shown.
+     */
+    async function readStat(project, data) {
+      if (!project.stat) return null;
+      try { return await project.stat(data); } catch { return null; }
+    }
+
+    function showStat(card, parts) {
       if (!parts) return;
       const line = card.querySelector(".project-stat");
       const pieces = [];
@@ -661,36 +665,13 @@
       }
     }
 
-    /**
-     * The project's latest deploys: { building, deployedAt }. building is true while GitHub is
-     * rebuilding it; deployedAt is when the last successful one finished. Empty when GitHub can't be asked.
-     */
-    async function deploys(project) {
-      if (!project.repo || !project.workflow) return {};
-      try {
-        const response = await github(`${project.repo}/actions/workflows/${project.workflow}/runs?per_page=5`);
-        if (!response.ok) return {};
-        const runs = (await response.json())?.workflow_runs ?? [];
-        return {
-          building: RUNNING.includes(runs[0]?.status),
-          deployedAt: runs.find((run) => run.conclusion === "success")?.updated_at ?? null,
-        };
-      } catch {
-        return {};
+    /** { "<owner/repo>": { version, committedAt, building, deployedAt } }, one request for every card. */
+    let githubAsked = null;
+    function githubInfo() {
+      if (!githubAsked || Date.now() - githubAsked.at > RECHECK_MS / 2) {
+        githubAsked = { at: Date.now(), answer: askJson(PROJECTS_API).then((answer) => answer?.projects ?? {}) };
       }
-    }
-
-    /** "v0.0.43": one version per commit, counted from GitHub's page links (as dealium's footer does). */
-    async function version(project) {
-      if (!project.repo) return null;
-      try {
-        const response = await github(`${project.repo}/commits?per_page=1`);
-        if (!response.ok) return null;
-        const last = /[?&]page=(\d+)[^>]*>;\s*rel="last"/.exec(response.headers.get("link") ?? "");
-        return `v0.0.${last ? last[1] : 1}`;
-      } catch {
-        return null;
-      }
+      return githubAsked.answer;
     }
 
     function makeCard(project) {
@@ -723,11 +704,15 @@
     }
 
     async function check(project, card) {
-      const [data, { building, deployedAt }] = await Promise.all([reach(project), deploys(project)]);
-      if (building) project.version = null;             // a new one is on its way: ask again afterwards
-      else project.version ??= await version(project);  // otherwise once: it only changes on a rebuild
+      const [data, github] = await Promise.all([reach(project), githubInfo()]);
+      // What's known so far, so a request that fails this time leaves the last answer on the card.
+      const known = (project.known ??= {});
+      Object.assign(known, Object.fromEntries(Object.entries(github[project.repo] ?? {}).filter(([, value]) => value != null)));
+      const stat = await readStat(project, data);
+      if (stat?.updated) known.updated = typeof stat.updated === "number" ? new Date(stat.updated * 1000).toISOString() : stat.updated;
+      showStat(card, stat?.parts);
+      const building = Boolean(github[project.repo]?.building);
       const state = building ? "updating" : data ? "online" : "offline";
-      showStat(project, data, card);
       const status = card.querySelector(".status");
       status.className = `status status--${state}`;
       status.textContent = state;
@@ -738,9 +723,9 @@
       }[state];
       const isDate = (value) => Boolean(value) && !Number.isNaN(Date.parse(value));
       card.querySelector(".project-meta").textContent = [
-        project.version,
-        isDate(deployedAt) && `deployed ${timeAgo(deployedAt)}`,
-        isDate(data?.updated) && `data updated ${timeAgo(data.updated)}`,
+        known.version,
+        isDate(known.deployedAt) && `deployed ${timeAgo(known.deployedAt)}`,
+        isDate(known.updated) && `data updated ${timeAgo(known.updated)}`,
       ].filter(Boolean).join(" · ");
     }
 

@@ -14,6 +14,14 @@
              "spotify": { "playing": true, "track", "artist", "album", "art", "url",
                           "progressMs", "durationMs", "at" } | { "playing": false } | null }
 
+     GET /projects
+       200 { "projects": { "<owner/repo>": { "version", "committedAt", "building", "deployedAt" } } }
+           For sylent.eu's project cards: the version (one per commit, "v0.0.42"), when the last commit
+           was made, whether GitHub is rebuilding the site right now and when its last deploy finished
+           (null for a site without a deploy workflow). Asked of GitHub here, once for everyone, because
+           GitHub lets each visitor ask only 60 times an hour. Kept PROJECTS_SECONDS (with the
+           GITHUB_TOKEN secret, a token that can only read public repositories, a shorter while).
+
      POST /contact   { "site", "message", "contact", "website" }   (JSON)
        200 { "sent": true }   400 { "error" }   429 { "error" } (too many from this visitor)
            The "Report an issue" form (sylent.eu/#contact, linked from every site's footer): the
@@ -45,6 +53,9 @@ export default {
     const cors = corsHeaders(request, env);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     if (new URL(request.url).pathname === "/contact") return contact(request, env, cors);
+    if (new URL(request.url).pathname === "/projects" && request.method === "GET") {
+      return reply(await projects(env, ctx), 200, { ...cors, "Cache-Control": "no-store" });
+    }
     if (request.method !== "GET") return reply({ error: "Only GET is supported." }, 405, cors);
     if (new URL(request.url).pathname !== "/") return reply({ error: "Not found." }, 404, cors);
 
@@ -59,6 +70,56 @@ export default {
     return reply({ kick, youtube, steam, spotify }, 200, { ...cors, "Cache-Control": "no-store" });
   },
 };
+
+// --- Projects (GitHub) -----------------------------------------------------------------------------
+
+// The repositories on sylent.eu's project cards, and the workflow that deploys each (none: GitHub Pages
+// publishes it straight from the branch, and the last commit is when it went live).
+const REPOS = {
+  "sylentxd/dealium": "update-and-deploy.yml",
+  "sylentxd/cheevio": "deploy.yml",
+  "sylentxd/spotted": "deploy.yml",
+  "sylentxd/dopamine": null,
+};
+const RUNNING = ["queued", "in_progress", "waiting", "requested", "pending"];
+
+async function projects(env, ctx) {
+  // A token lets this ask 5,000 times an hour instead of 60 (shared with others on Cloudflare's addresses).
+  const seconds = env.GITHUB_TOKEN ? 90 : 10 * 60;
+  const github = (path) => fetch(`https://api.github.com/repos/${path}`, {
+    headers: {
+      Accept: "application/vnd.github+json",
+      "User-Agent": "sylent.eu status",
+      ...(env.GITHUB_TOKEN ? { Authorization: `Bearer ${env.GITHUB_TOKEN}` } : {}),
+    },
+  });
+  const one = async (repo, workflow) => {
+    const answer = { version: null, committedAt: null, building: false, deployedAt: null };
+    const commits = await github(`${repo}/commits?per_page=1`);
+    if (commits.ok) {
+      const last = /[?&]page=(\d+)[^>]*>;\s*rel="last"/.exec(commits.headers.get("link") ?? "");
+      answer.version = `v0.0.${last ? last[1] : 1}`;
+      answer.committedAt = (await commits.json())?.[0]?.commit?.committer?.date ?? null;
+    }
+    if (workflow) {
+      const runs = await github(`${repo}/actions/workflows/${workflow}/runs?per_page=5`);
+      if (runs.ok) {
+        const list = (await runs.json())?.workflow_runs ?? [];
+        answer.building = RUNNING.includes(list[0]?.status);
+        answer.deployedAt = list.find((run) => run.conclusion === "success")?.updated_at ?? null;
+      }
+    } else {
+      answer.deployedAt = answer.committedAt;
+    }
+    return answer;
+  };
+  return cached(ctx, "projects", async () => {
+    const entries = await Promise.all(Object.entries(REPOS).map(async ([repo, workflow]) => {
+      try { return [repo, await one(repo, workflow)]; } catch (error) { console.error(repo, error); return [repo, null]; }
+    }));
+    return { projects: Object.fromEntries(entries) };
+  }, seconds);
+}
 
 // --- The contact form -----------------------------------------------------------------------------
 
