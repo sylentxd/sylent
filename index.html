@@ -154,13 +154,64 @@
       background: var(--card-bg);
       color: var(--text);
       text-decoration: none;
-      transition: border-color 0.3s;
+      position: relative;
+      isolation: isolate;          /* the glow (::before) stays above the background, under the content */
+      overflow: hidden;
+      transition: border-color 0.3s, transform 0.3s;
+    }
+    /* Each card glows faintly in its project's colour (--accent, from PROJECTS), behind the logo. */
+    .project::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: radial-gradient(16rem circle at 2.9rem 50%,
+        color-mix(in srgb, var(--accent, #888) 16%, transparent), transparent 70%);
+      opacity: 0.55;
     }
     .project:hover,
-    .project:focus-visible { border-color: var(--line-hover); outline: none; }
+    .project:focus-visible {
+      border-color: color-mix(in srgb, var(--accent, #888) 45%, var(--line));
+      transform: translateY(-2px);
+      outline: none;
+    }
+
     .project-name { font-size: 1.5rem; font-style: italic; font-weight: 600; letter-spacing: -0.04em; line-height: 1.1; }
-    .project-logo { display: block; width: 3.4rem; height: 3.4rem; border-radius: 22%; box-shadow: 0 0 0 1px var(--line); }
-    .project-about { grid-row: 1; grid-column: 2; color: var(--text-soft); font-size: 0.75rem; line-height: 1.4; }
+    .project-logo {
+      display: block;
+      width: 3.4rem;
+      height: 3.4rem;
+      border-radius: 22%;
+      box-shadow: 0 0 0 1px var(--line);
+      transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+    .project:hover .project-logo,
+    .project:focus-visible .project-logo {
+      transform: rotate(-6deg) scale(1.07);
+    }
+    .project-about { grid-row: 1; grid-column: 2; display: grid; gap: 0.15rem; color: var(--text-soft); font-size: 0.75rem; line-height: 1.4; }
+    .project-title { color: var(--text); font-size: 1rem; font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; }
+    .project-title::after {           /* an arrow that slides in on hover */
+      content: "→";
+      display: inline-block;
+      margin-left: 0.4rem;
+      color: var(--accent, var(--text-soft));
+      opacity: 0;
+      transform: translateX(-0.35rem);
+      transition: opacity 0.3s, transform 0.3s;
+    }
+    .project:hover .project-title::after,
+    .project:focus-visible .project-title::after { opacity: 1; transform: none; }
+
+    /* The cards come in one after another when the page opens (--i: the card's place, set in makeCard's loop). */
+    .project-list > li { animation: card-in 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(0.25s + var(--i, 0) * 0.08s); }
+    @keyframes card-in { from { opacity: 0; transform: translateY(0.6rem); } }
+    @media (prefers-reduced-motion: reduce) {
+      .project-list > li { animation: none; }
+      .project, .project-logo, .project-title::after { transition: none; }
+      .project:hover, .project:focus-visible,
+      .project:hover .project-logo, .project:focus-visible .project-logo { transform: none; }
+    }
     .project-meta { grid-column: 1 / 3; color: var(--footer-link); font-size: 0.75rem; }
     .project-meta:empty { display: none; }
 
@@ -387,13 +438,14 @@
        Under the name: its version (counted like dealium's footer: one version per commit), when it
        was last deployed, and when its data last changed.
        To add a project, add an entry to PROJECTS: `logo` is its icon (the site's favicon, as an SVG in
-       assets/, so it stays sharp; leave it out to show `name` as text) and `about` a short description beside it (keep it to about 80 characters, so it stays within
-       the logo's height). */
+       assets/, so it stays sharp; leave it out to show `name` as text) and `about` a short description under its name beside it (keep it to
+       one line, about 40 characters). */
     const PROJECTS = [
       {
-        name: "dealium",
+        name: "Dealium",
+        accent: "#f5c542",                                // its colour on this page: the card's glow and hover
         logo: "assets/dealium-icon.svg",                  // dealium's favicon: the D (a copy of its assets/favicon.svg)
-        about: "Steam games 90% off or more, sale countdowns and deals from your wishlist.",
+        about: "Steam games at 90% off or more.",
         url: "https://dealium.sylent.eu/",
         check: "https://dealium.sylent.eu/data.json",    // must allow other sites to read it (GitHub Pages does)
         repo: "sylentxd/dealium",
@@ -401,8 +453,9 @@
       },
       {
         name: "Cheevio",
+        accent: "#e0204f",
         logo: "assets/cheevio-icon.svg",                  // Cheevio's favicon: the O (a copy of its assets/favicon.svg)
-        about: "Steam achievement tracking: perfect games, completion and your rarest unlocks.",
+        about: "Steam achievement tracking.",
         url: "https://cheevio.sylent.eu/",
         check: "https://cheevio.sylent.eu/",              // no data file: the page itself answering means online
         repo: "sylentxd/cheevio",
@@ -410,8 +463,9 @@
       },
       {
         name: "Spotted",
+        accent: "#e2252b",
         logo: "assets/spotted-icon.png",                  // Spotted's favicon: the S in the gun sight (a copy of its assets/apple-touch-icon.png)
-        about: "World of Tanks stats and garage: WN8, win rate, marks and every tank played.",
+        about: "World of Tanks stats and garage.",
         url: "https://spotted.sylent.eu/",
         check: "https://spotted.sylent.eu/",              // no data file: the page itself answering means online
         repo: "sylentxd/spotted",
@@ -419,8 +473,9 @@
       },
       {
         name: "Dopamine",
+        accent: "#f59e0b",
         logo: "assets/dopamine-icon.png",                 // Dopamine's icon (a copy of its assets/apple-touch-icon.png)
-        about: "Our World of Tanks clan [D4ME]: every member and their numbers, live.",
+        about: "Our World of Tanks clan [D4ME].",
         url: "https://dopamine.sylent.eu/",
         check: "https://dopamine.sylent.eu/",             // no data file: the page itself answering means online
         repo: "sylentxd/dopamine",
@@ -490,6 +545,7 @@
       const card = document.createElement("a");
       card.className = "project";
       card.href = project.url;
+      if (project.accent) card.style.setProperty("--accent", project.accent);
       card.innerHTML = `<span class="project-name"></span>
         <span class="status" role="status">checking…</span>
         <span class="project-about"></span>
@@ -505,8 +561,10 @@
         name.textContent = project.name;
       }
       const about = card.querySelector(".project-about");
-      if (project.about) about.textContent = project.about;
-      else about.remove();
+      const title = document.createElement("span");
+      title.className = "project-title";
+      title.textContent = project.name;
+      about.append(title, project.about ?? "");
       return card;
     }
 
@@ -532,8 +590,9 @@
     }
 
     const list = document.getElementById("project-list");
-    for (const project of PROJECTS) {
+    for (const [index, project] of PROJECTS.entries()) {
       const item = document.createElement("li");
+      item.style.setProperty("--i", index);   // its turn in the cards' entrance
       const card = makeCard(project);
       item.appendChild(card);
       list.appendChild(item);
