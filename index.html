@@ -47,19 +47,20 @@
 
     html { height: 100%; background: var(--bg); }
 
-    /* The projects, with the footer bar under them, in the middle of the page. */
+    /* The page, with the footer bar under it, in the middle. No background of its own: html's black
+       shows, with body::before's light and grid over it. */
     body {
       min-height: 100%;
       margin: 0;
-      padding: 1.5rem;
+      padding: 3rem 1.5rem 1.5rem;
       box-sizing: border-box;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 3rem;
-      background: var(--bg);
+      gap: 4.5rem;
       color: var(--text);
+      -webkit-font-smoothing: antialiased;
       font-family: "Geom", system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
     }
 
@@ -179,11 +180,28 @@
     .contact-send:hover, .contact-send:focus-visible { transform: translateY(-1px); outline: none; }
     .contact-send:disabled { opacity: 0.5; cursor: default; transform: none; }
 
-    /* Projects: one card each, with its status (online, updating, offline). */
-    /* Header: the S logo, centred, with a line under it. */
-    .site-header { width: min(100%, 30rem); margin-bottom: -1rem; text-align: center; }
+    /* Behind everything: a faint light from the top of the page over a fine grid that fades out. */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background:
+        radial-gradient(56rem 28rem at 50% -6rem, rgba(255, 255, 255, 0.08), transparent 70%),
+        linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px) 50% 0 / 3.5rem 3.5rem,
+        linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px) 50% 0 / 3.5rem 3.5rem;
+      -webkit-mask-image: radial-gradient(ellipse 75% 60% at 50% 0%, #000 25%, transparent 100%);
+      mask-image: radial-gradient(ellipse 75% 60% at 50% 0%, #000 25%, transparent 100%);
+    }
+
+    /* Everything above the footer: the header, the projects, then the video and Steam side by side. */
+    .page { width: min(100%, 58rem); display: grid; grid-template-columns: minmax(0, 1fr); gap: 4rem; }
+
+    /* Header: the S logo with a soft glow, and what Sylent is up to right now. */
+    .site-header { display: grid; justify-items: center; gap: 1.5rem; padding-top: 1.5rem; text-align: center; animation: rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
     .site-title { display: flex; justify-content: center; margin: 0; }
-    .site-mark { display: block; width: auto; height: 3.2rem; overflow: visible; }
+    .site-mark { display: block; width: auto; height: 4.2rem; overflow: visible; filter: drop-shadow(0 0 2.2rem rgba(255, 255, 255, 0.18)); }
 
     /* The logo builds itself once when the page opens: the top half slides in from the left, the
        bottom half from the right, then the middle block appears. Skipped with reduced motion. */
@@ -194,70 +212,116 @@
     @keyframes mark-from-left  { from { opacity: 0; transform: translateX(-40px); } }
     @keyframes mark-from-right { from { opacity: 0; transform: translateX(40px); } }
     @keyframes mark-appear     { from { opacity: 0; transform: scale(0.4); } }
-    .site-tagline { margin: 1.1rem 0 0; color: var(--text-soft); font-size: 0.9375rem; }
+    @keyframes rise            { from { opacity: 0; transform: translateY(0.8rem); } }
 
-    .projects { width: min(100%, 30rem); }
-    .projects-title {
-      margin: 0 0 0.8rem;
+    /* What Sylent is up to right now (live on Kick, playing on Steam, a song on Spotify): small pills
+       under the logo, each with a coloured dot. Hidden when there's nothing. */
+    .now { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin: 2rem 0 0; }
+    .now[hidden] { display: none; }
+    .now a {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      max-width: 100%;
+      padding: 0.42rem 0.9rem 0.42rem 0.75rem;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.03);
+      backdrop-filter: blur(6px);
+      color: var(--text-soft);
+      font-size: 0.8125rem;
+      text-decoration: none;
+      transition: color 0.3s, border-color 0.3s, background-color 0.3s;
+    }
+    .now a > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .now a:hover, .now a:focus-visible { border-color: var(--line-hover); background: rgba(255, 255, 255, 0.06); color: var(--text); outline: none; }
+    .now b { color: var(--text); font-weight: 500; }
+    .now a::before {
+      content: "";
+      flex-shrink: 0;
+      width: 0.5rem;
+      height: 0.5rem;
+      border-radius: 50%;
+      background: var(--online);
+      box-shadow: 0 0 8px var(--online);
+    }
+    .now a.now--live { border-color: rgba(255, 59, 59, 0.45); background: rgba(255, 59, 59, 0.08); }
+    .now a.now--live::before { background: var(--live); box-shadow: 0 0 8px var(--live); animation: pulse 1.4s ease-in-out infinite; }
+    .now a.now--spotify::before { background: #1db954; box-shadow: 0 0 8px #1db954; }
+    .now-time { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .now a.now--past { color: var(--text-muted); }
+    .now a.now--past::before { background: var(--text-muted); box-shadow: none; }
+
+    /* Section headings: a small label with a line running out to the right. */
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+      margin: 0 0 1.1rem;
       color: var(--text-muted);
       font-size: 0.75rem;
       font-weight: 500;
-      letter-spacing: 0.12em;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
     }
-    .project-list { display: grid; gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
+    .section-title::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--line), transparent); }
+
+    /* Projects: a card each, two side by side, with its status (online, updating, offline). */
+    .project-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
+    .project-list > li { display: flex; }
     .project {
-      display: grid;
-      grid-template-columns: auto minmax(0, 1fr) auto;   /* name or logo | description | status */
-      align-items: center;
-      gap: 0.25rem 1rem;
-      padding: 1rem 1.15rem;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 1.15rem;
+      padding: 1.35rem 1.35rem 1.1rem;
       border: 1px solid var(--line);
-      border-radius: 0.75rem;
-      background: var(--card-bg);
+      border-radius: 1.1rem;
+      background: linear-gradient(180deg, #0c0c0c, #050505);
       color: var(--text);
       text-decoration: none;
       position: relative;
-      isolation: isolate;          /* the glow (::before) stays above the background, under the content */
+      isolation: isolate;          /* the glows (::before, ::after) stay above the background, under the content */
       overflow: hidden;
-      transition: border-color 0.3s, transform 0.3s;
+      transition: border-color 0.35s, transform 0.35s, box-shadow 0.35s;
     }
-    /* Each card glows faintly in its project's colour (--accent, from PROJECTS), behind the logo. */
-    .project::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      z-index: -1;
-      background: radial-gradient(16rem circle at 2.9rem 50%,
-        color-mix(in srgb, var(--accent, #888) 16%, transparent), transparent 70%);
-      opacity: 0.55;
+    /* Each card glows in its project's colour (--accent, from PROJECTS) from the top left corner, and a
+       softer light follows the pointer over it (--x, --y: set in makeCard). */
+    .project::before,
+    .project::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+    .project::before { background: radial-gradient(20rem circle at 0 0, color-mix(in srgb, var(--accent, #888) 20%, transparent), transparent 65%); }
+    .project::after {
+      background: radial-gradient(16rem circle at var(--x, 50%) var(--y, 50%), color-mix(in srgb, var(--accent, #888) 13%, transparent), transparent 70%);
+      opacity: 0;
+      transition: opacity 0.35s;
     }
     .project:hover,
     .project:focus-visible {
-      border-color: color-mix(in srgb, var(--accent, #888) 45%, var(--line));
-      transform: translateY(-2px);
+      border-color: color-mix(in srgb, var(--accent, #888) 50%, var(--line));
+      box-shadow: 0 1.5rem 3rem -2rem color-mix(in srgb, var(--accent, #888) 70%, transparent);
+      transform: translateY(-3px);
       outline: none;
     }
+    .project:hover::after, .project:focus-visible::after { opacity: 1; }
 
+    .project-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
     .project-name { font-size: 1.5rem; font-style: italic; font-weight: 600; letter-spacing: -0.04em; line-height: 1.1; }
     .project-logo {
       display: block;
-      width: 3.4rem;
-      height: 3.4rem;
+      width: 3rem;
+      height: 3rem;
       border-radius: 22%;
-      box-shadow: 0 0 0 1px var(--line);
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 0.6rem 1.6rem -0.6rem color-mix(in srgb, var(--accent, #888) 80%, transparent);
       transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
     }
     .project:hover .project-logo,
-    .project:focus-visible .project-logo {
-      transform: rotate(-6deg) scale(1.07);
-    }
-    .project-about { grid-row: 1; grid-column: 2; display: grid; gap: 0.15rem; color: var(--text-soft); font-size: 0.75rem; line-height: 1.4; }
-    .project-title { color: var(--text); font-size: 1rem; font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; }
+    .project:focus-visible .project-logo { transform: rotate(-6deg) scale(1.07); }
+    .project-about { display: grid; gap: 0.3rem; color: var(--text-soft); font-size: 0.875rem; line-height: 1.45; }
+    .project-title { color: var(--text); font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; }
     .project-title::after {           /* an arrow that slides in on hover */
       content: "→";
       display: inline-block;
-      margin-left: 0.4rem;
+      margin-left: 0.45rem;
       color: var(--accent, var(--text-soft));
       opacity: 0;
       transform: translateX(-0.35rem);
@@ -265,32 +329,26 @@
     }
     .project:hover .project-title::after,
     .project:focus-visible .project-title::after { opacity: 1; transform: none; }
-
-    /* The cards come in one after another when the page opens (--i: the card's place, set in makeCard's loop). */
-    .project-list > li { animation: card-in 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(0.25s + var(--i, 0) * 0.08s); }
-    @keyframes card-in { from { opacity: 0; transform: translateY(0.6rem); } }
-    @media (prefers-reduced-motion: reduce) {
-      .project-list > li { animation: none; }
-      .project, .project-logo, .project-title::after { transition: none; }
-      .project:hover, .project:focus-visible,
-      .project:hover .project-logo, .project:focus-visible .project-logo { transform: none; }
-    }
     /* A live number under the description ("85 deals right now"), the number in the project's colour. */
-    .project-stat { color: var(--text-soft); font-size: 0.75rem; }
+    .project-stat { margin-top: 0.3rem; color: var(--text-soft); font-size: 0.8125rem; }
     .project-stat:empty { display: none; }
     .project-stat b { color: var(--accent, var(--text)); font-weight: 700; font-variant-numeric: tabular-nums; }
-    .project-meta { grid-column: 1 / 3; color: var(--footer-link); font-size: 0.75rem; }
+    /* Version, deploy and data times, along the bottom of the card. */
+    .project-meta { margin-top: auto; padding-top: 0.85rem; border-top: 1px solid rgba(255, 255, 255, 0.06); color: var(--text-muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
     .project-meta:empty { display: none; }
 
+    /* The cards come in one after another when the page opens (--i: the card's place, set in makeCard's loop). */
+    .project-list > li { animation: card-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(0.3s + var(--i, 0) * 0.08s); }
+    @keyframes card-in { from { opacity: 0; transform: translateY(0.8rem); } }
+
     .status {
-      grid-row: 1 / span 2;
-      grid-column: 3;
       display: inline-flex;
       align-items: center;
       gap: 0.45rem;
       padding: 0.3rem 0.7rem;
       border: 1px solid var(--line);
       border-radius: 999px;
+      background: rgba(0, 0, 0, 0.45);
       color: var(--text-muted);
       font-size: 0.75rem;
       white-space: nowrap;
@@ -304,55 +362,11 @@
     }
     .status--online { color: var(--text-soft); }
     .status--online::before { background: var(--online); box-shadow: 0 0 8px var(--online); }
-    .status--updating { color: var(--gold); }
+    .status--updating { border-color: rgba(245, 197, 66, 0.35); color: var(--gold); }
     .status--updating::before { background: var(--gold); animation: pulse 1.4s ease-in-out infinite; }
-    .status--offline { color: var(--offline); }
+    .status--offline { border-color: rgba(255, 77, 77, 0.35); color: var(--offline); }
     .status--offline::before { background: var(--offline); }
     @keyframes pulse { 50% { opacity: 0.3; } }
-
-    /* "live" on the kick link in the footer, while streaming. */
-    .live-badge {
-      margin-left: 0.4rem;
-      padding: 0.05rem 0.4rem;
-      border-radius: 999px;
-      background: var(--live);
-      color: #fff;
-      font-size: 0.625rem;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      vertical-align: 0.1em;
-    }
-    .live-badge[hidden] { display: none; }
-
-    /* What Sylent is up to right now: live on Kick, or playing on Steam. Hidden when neither. */
-    .now { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem 1.4rem; margin: -1.5rem 0 0; }
-    .now[hidden] { display: none; }
-    .now a {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
-      color: var(--text-soft);
-      font-size: 0.8125rem;
-      text-decoration: none;
-      transition: color 0.3s;
-    }
-    .now a:hover, .now a:focus-visible { color: var(--text); outline: none; }
-    .now b { color: var(--text); font-weight: 500; }
-    .now a::before {
-      content: "";
-      flex-shrink: 0;
-      width: 0.5rem;
-      height: 0.5rem;
-      border-radius: 50%;
-      background: var(--online);
-      box-shadow: 0 0 8px var(--online);
-    }
-    .now a.now--live::before { background: var(--live); box-shadow: 0 0 8px var(--live); animation: pulse 1.4s ease-in-out infinite; }
-    .now a.now--spotify::before { background: #1db954; box-shadow: 0 0 8px #1db954; }
-    .now-time { color: var(--text-muted); font-variant-numeric: tabular-nums; }
-    .now a.now--past { color: var(--text-muted); }
-    .now a.now--past::before { background: var(--text-muted); box-shadow: none; }
 
     /* Steam level after the Steam link in the footer (number of games on hover). */
     .level-badge {
@@ -366,62 +380,103 @@
     }
     .level-badge[hidden] { display: none; }
 
-    /* Recently played on Steam: up to 3 rows in one card. */
-    .recent { width: min(100%, 30rem); margin-top: -1.5rem; }
-    .recent[hidden] { display: none; }
-    .recent-list {
-      display: grid;
-      margin: 0;
-      padding: 0.35rem;
-      border: 1px solid var(--line);
-      border-radius: 0.75rem;
-      background: var(--card-bg);
-      list-style: none;
-    }
-    .recent-game {
-      display: grid;
-      grid-template-columns: 5.5rem minmax(0, 1fr) auto;
-      align-items: center;
-      gap: 0.9rem;
-      padding: 0.4rem;
-      border-radius: 0.5rem;
-      color: var(--text);
-      text-decoration: none;
-      transition: background-color 0.3s;
-    }
-    .recent-game:hover, .recent-game:focus-visible { background: #0f0f0f; outline: none; }
-    .recent-cover { display: block; width: 100%; height: auto; aspect-ratio: 184 / 69; object-fit: cover; border-radius: 0.3rem; background: #111; }
-    .recent-name { overflow: hidden; font-size: 0.875rem; text-overflow: ellipsis; white-space: nowrap; }
-    .recent-hours { color: var(--text-muted); font-size: 0.75rem; text-align: right; white-space: nowrap; }
+    /* The latest video and recently played, side by side (one under the other on phones; whichever
+       has nothing yet is hidden and the other takes the row). */
+    .media { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 4rem 1.5rem; animation: rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.5s both; }
+    .media:not(:has(> section:not([hidden]))) { display: none; }
+    .media > [hidden] { display: none; }
+    /* Side by side, both cards are as tall as the taller one: the games share its height evenly. */
+    .media > section { display: flex; flex-direction: column; }
+    .video-card, .recent-list { flex: 1; }
+    .video-card { align-content: start; }
+    .recent-list { grid-auto-rows: 1fr; }
+    .recent-list > li { display: grid; }
 
-    /* Latest YouTube video: a card like the projects. */
-    .video { width: min(100%, 30rem); margin-top: -1.5rem; }
-    .video[hidden] { display: none; }
+    /* Latest YouTube video: the thumbnail big, with a play button that lights up on hover. */
     .video-card {
       display: grid;
-      grid-template-columns: 8.5rem minmax(0, 1fr);
-      align-items: center;
-      gap: 1rem;
-      padding: 0.75rem;
+      gap: 0.85rem;
+      padding: 0.6rem 0.6rem 0.9rem;
       border: 1px solid var(--line);
-      border-radius: 0.75rem;
-      background: var(--card-bg);
+      border-radius: 1.1rem;
+      background: linear-gradient(180deg, #0c0c0c, #050505);
       color: var(--text);
       text-decoration: none;
-      transition: border-color 0.3s;
+      transition: border-color 0.35s, transform 0.35s;
     }
-    .video-card:hover, .video-card:focus-visible { border-color: var(--line-hover); outline: none; }
-    .video-thumb { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 0.4rem; background: #111; }
-    .video-text { display: grid; gap: 0.3rem; min-width: 0; }
+    .video-card:hover, .video-card:focus-visible { border-color: var(--line-hover); transform: translateY(-3px); outline: none; }
+    .video-frame { position: relative; display: block; overflow: hidden; border-radius: 0.7rem; background: #111; }
+    .video-thumb { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
+    .video-card:hover .video-thumb, .video-card:focus-visible .video-thumb { transform: scale(1.04); }
+    .video-play {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      display: grid;
+      place-items: center;
+      width: 3.2rem;
+      height: 3.2rem;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(6px);
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18);
+      color: #fff;
+      transform: translate(-50%, -50%);
+      transition: background-color 0.3s, transform 0.3s;
+    }
+    .video-card:hover .video-play, .video-card:focus-visible .video-play { background: #ff0033; transform: translate(-50%, -50%) scale(1.08); }
+    .video-text { display: grid; gap: 0.3rem; min-width: 0; padding: 0 0.4rem; }
     .video-name {
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
-      font-size: 0.9rem;
-      line-height: 1.3;
+      font-size: 0.95rem;
+      font-weight: 500;
+      line-height: 1.35;
     }
     .video-date { color: var(--text-muted); font-size: 0.75rem; }
+
+    /* Recently played on Steam: up to 3 rows in one card. */
+    .recent-list {
+      display: grid;
+      gap: 0.15rem;
+      margin: 0;
+      padding: 0.45rem;
+      border: 1px solid var(--line);
+      border-radius: 1.1rem;
+      background: linear-gradient(180deg, #0c0c0c, #050505);
+      list-style: none;
+    }
+    .recent-game {
+      display: grid;
+      grid-template-columns: 8rem minmax(0, 1fr);
+      grid-template-rows: 1fr 1fr;
+      align-items: center;
+      column-gap: 0.95rem;
+      padding: 0.5rem;
+      border-radius: 0.7rem;
+      color: var(--text);
+      text-decoration: none;
+      transition: background-color 0.3s;
+    }
+    .recent-game:hover, .recent-game:focus-visible { background: rgba(255, 255, 255, 0.05); outline: none; }
+    .recent-cover { grid-row: 1 / 3; display: block; width: 100%; height: auto; aspect-ratio: 184 / 69; object-fit: cover; border-radius: 0.4rem; background: #111; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06); }
+    .recent-name { align-self: end; overflow: hidden; font-size: 0.9rem; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+    .recent-hours { align-self: start; margin-top: 0.15rem; color: var(--text-muted); font-size: 0.75rem; white-space: nowrap; }
+
+    @media (max-width: 640px) {
+      body { padding-top: 2rem; }
+      .page { gap: 3.25rem; }
+      .project-list { grid-template-columns: minmax(0, 1fr); }
+      .recent-game { grid-template-columns: 5.5rem minmax(0, 1fr); }
+      .project-meta { font-size: 0.6875rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .project, .project-logo, .project-title::after, .video-thumb { transition: none; }
+      .project:hover, .project:focus-visible, .video-card:hover, .video-card:focus-visible,
+      .project:hover .project-logo, .project:focus-visible .project-logo, .video-card:hover .video-thumb { transform: none; }
+    }
 
     @media (max-width: 760px) {
       .site-footer { column-gap: 0.9rem; }
@@ -438,62 +493,57 @@
 </head>
 
 <body>
-  <header class="site-header">
-    <h1 class="site-title">
-      <!-- The S logo (also assets/sylent-mark.svg), drawn here so its parts can be animated. -->
-      <svg class="site-mark" viewBox="128 161 256 190" width="256" height="190" role="img" aria-label="Sylent">
-        <path class="mark-top" d="M128 181a20 20 0 0 1 20-20H384V219H194V279H128Z"/>
-        <path class="mark-middle" d="M217 233H295V279H217Z"/>
-        <path class="mark-bottom" d="M318 233H384V331a20 20 0 0 1-20 20H128V293H318Z"/>
-      </svg>
-    </h1>
-    <p class="site-tagline">Games, streams and the things I make for fun.</p>
-  </header>
+  <main class="page">
+    <header class="site-header">
+      <h1 class="site-title">
+        <!-- The S logo (also assets/sylent-mark.svg), drawn here so its parts can be animated. -->
+        <svg class="site-mark" viewBox="128 161 256 190" width="256" height="190" role="img" aria-label="Sylent">
+          <path class="mark-top" d="M128 181a20 20 0 0 1 20-20H384V219H194V279H128Z"/>
+          <path class="mark-middle" d="M217 233H295V279H217Z"/>
+          <path class="mark-bottom" d="M318 233H384V331a20 20 0 0 1-20 20H128V293H318Z"/>
+        </svg>
+      </h1>
+      <!-- "live on Kick: ..." and "playing ... on Steam" while true; otherwise when the last stream was. -->
+      <p class="now" id="now" aria-live="polite" hidden></p>
+    </header>
 
-  <!-- Projects, filled from PROJECTS in the script at the bottom. -->
-  <section class="projects" aria-labelledby="projects-title">
-    <h2 class="projects-title" id="projects-title">Projects</h2>
-    <ul class="project-list" id="project-list"></ul>
-  </section>
+    <!-- Projects, filled from PROJECTS in the script at the bottom. -->
+    <section class="projects" aria-labelledby="projects-title">
+      <h2 class="section-title" id="projects-title">Projects</h2>
+      <ul class="project-list" id="project-list"></ul>
+    </section>
 
-  <!-- The newest YouTube video, filled in by the script (hidden until it has one). -->
-  <section class="video" id="video" aria-labelledby="video-title" hidden>
-    <h2 class="projects-title" id="video-title">Latest video</h2>
-    <a class="video-card" id="video-card" target="_blank" rel="noopener noreferrer">
-      <img class="video-thumb" id="video-thumb" alt="" width="320" height="180">
-      <span class="video-text">
-        <span class="video-name" id="video-name"></span>
-        <span class="video-date" id="video-date"></span>
-      </span>
-    </a>
-  </section>
+    <div class="media">
+      <!-- The newest YouTube video, filled in by the script (hidden until it has one). -->
+      <section class="video" id="video" aria-labelledby="video-title" hidden>
+        <h2 class="section-title" id="video-title">Latest video</h2>
+        <a class="video-card" id="video-card" target="_blank" rel="noopener noreferrer">
+          <span class="video-frame">
+            <img class="video-thumb" id="video-thumb" alt="" width="320" height="180">
+            <span class="video-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5.5v13l10.5-6.5Z"/></svg></span>
+          </span>
+          <span class="video-text">
+            <span class="video-name" id="video-name"></span>
+            <span class="video-date" id="video-date"></span>
+          </span>
+        </a>
+      </section>
 
-  <!-- The last games played on Steam, filled in by the script (hidden until it has some). -->
-  <section class="recent" id="recent" aria-labelledby="recent-title" hidden>
-    <h2 class="projects-title" id="recent-title">Recently played</h2>
-    <ul class="recent-list" id="recent-list"></ul>
-  </section>
-
-  <!-- "live on Kick: ..." and "playing ... on Steam" while true; otherwise when the last stream was. -->
-  <p class="now" id="now" aria-live="polite" hidden></p>
+      <!-- The last games played on Steam, filled in by the script (hidden until it has some). -->
+      <section class="recent" id="recent" aria-labelledby="recent-title" hidden>
+        <h2 class="section-title" id="recent-title">Recently played</h2>
+        <ul class="recent-list" id="recent-list"></ul>
+      </section>
+    </div>
+  </main>
 
   <nav class="site-footer" aria-label="Social links">
     <span class="footer-links footer-links--left">
-      <a href="https://dealium.sylent.eu/">Dealium</a>
-      <span class="footer-separator" aria-hidden="true">|</span>
-      <a href="https://cheevio.sylent.eu/">Cheevio</a>
-      <span class="footer-separator" aria-hidden="true">|</span>
       <a href="https://github.com/sylentxd" target="_blank" rel="noopener noreferrer">GitHub</a>
-      <span class="footer-separator" aria-hidden="true">|</span>
-      <a href="https://kick.com/sylentxd" target="_blank" rel="noopener noreferrer">Kick<span class="live-badge" id="kick-live" hidden>live</span></a>
     </span>
     <span class="footer-credit">Made by Sylent with ♥</span>
     <span class="footer-links footer-links--right">
-      <a href="https://www.youtube.com/@sylentxd" target="_blank" rel="noopener noreferrer">YouTube</a>
-      <span class="footer-separator" aria-hidden="true">|</span>
       <a href="https://steamcommunity.com/id/slntxd" target="_blank" rel="noopener noreferrer">Steam<span class="level-badge" id="steam-level" hidden></span></a>
-      <span class="footer-separator" aria-hidden="true">|</span>
-      <a href="https://spotted.sylent.eu/">Spotted</a>
     </span>
     <a class="footer-report" href="#contact" title="Something broken, or a question? Send me a message"><svg class="footer-report-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 20.5l1.6-5.3A8.4 8.4 0 1 1 21 11.5Z"/><path d="M12 7.5v4.5"/><path d="M12 15.5h.01"/></svg>Report an issue</a>
   </nav>
@@ -549,7 +599,7 @@
         name: "Dealium",
         accent: "#f5c542",                                // its colour on this page: the card's glow and hover
         logo: "assets/dealium-icon.svg",                  // dealium's favicon: the D (a copy of its assets/favicon.svg)
-        about: "Steam games at 90% off or more.",
+        about: "All game deals in one place.",
         url: "https://dealium.sylent.eu/",
         check: "https://dealium.sylent.eu/data.json",    // must allow other sites to read it (GitHub Pages does)
         repo: "sylentxd/dealium",
@@ -564,7 +614,7 @@
         name: "Cheevio",
         accent: "#e0204f",
         logo: "assets/cheevio-icon.svg",                  // Cheevio's favicon: the O (a copy of its assets/favicon.svg)
-        about: "Steam achievement tracking.",
+        about: "Achievement tracker that doesn't discriminate.",
         url: "https://cheevio.sylent.eu/",
         check: "https://cheevio.sylent.eu/",              // no data file: the page itself answering means online
         repo: "sylentxd/cheevio",
@@ -579,7 +629,7 @@
         name: "Spotted",
         accent: "#e2252b",
         logo: "assets/spotted-icon.png",                  // Spotted's favicon: the S in the gun sight (a copy of its assets/apple-touch-icon.png)
-        about: "World of Tanks stats and garage.",
+        about: "Everything a tanker needs.",
         url: "https://spotted.sylent.eu/",
         check: "https://spotted.sylent.eu/",              // no data file: the page itself answering means online
         repo: "sylentxd/spotted",
@@ -593,7 +643,7 @@
         name: "Dopamine",
         accent: "#f59e0b",
         logo: "assets/dopamine-icon.png",                 // Dopamine's icon (a copy of its assets/apple-touch-icon.png)
-        about: "Our World of Tanks clan [D4ME].",
+        about: "My World of Tanks clan.",
         url: "https://dopamine.sylent.eu/",
         check: "https://dopamine.sylent.eu/",             // no data file: the page itself answering means online
         repo: "sylentxd/dopamine",
@@ -679,8 +729,10 @@
       card.className = "project";
       card.href = project.url;
       if (project.accent) card.style.setProperty("--accent", project.accent);
-      card.innerHTML = `<span class="project-name"></span>
-        <span class="status" role="status">checking…</span>
+      card.innerHTML = `<span class="project-top">
+          <span class="project-name"></span>
+          <span class="status" role="status">checking…</span>
+        </span>
         <span class="project-about"></span>
         <span class="project-meta"></span>`;
       const name = card.querySelector(".project-name");
@@ -700,6 +752,12 @@
       const stat = document.createElement("span");
       stat.className = "project-stat";
       about.append(title, project.about ?? "", stat);
+      // The light that follows the pointer over the card (css: .project::after).
+      card.addEventListener("pointermove", (event) => {
+        const box = card.getBoundingClientRect();
+        card.style.setProperty("--x", `${event.clientX - box.left}px`);
+        card.style.setProperty("--y", `${event.clientY - box.top}px`);
+      });
       return card;
     }
 
@@ -771,8 +829,6 @@
         return;   // the Worker didn't answer: leave things as they are
       }
       const { kick, youtube, steam, spotify } = answer ?? {};
-
-      byId("kick-live").hidden = !kick?.live;
 
       const now = [];
       if (kick?.live) {
