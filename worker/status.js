@@ -118,7 +118,13 @@ async function projects(env, ctx) {
       try { return [repo, await one(repo, workflow)]; } catch (error) { console.error(repo, error); return [repo, null]; }
     }));
     return { projects: Object.fromEntries(entries) };
-  }, seconds);
+  }, (value) => {
+    // GitHub didn't answer for any of them (usually its limit for Cloudflare's shared addresses): asked
+    // again in a minute instead of keeping the empty answer for the whole while.
+    const none = Object.values(value.projects).every((project) => !project?.version);
+    if (none) console.warn("projects: GitHub didn't answer" + (env.GITHUB_TOKEN ? "" : " (no GITHUB_TOKEN set)"));
+    return none ? 60 : seconds;
+  });
 }
 
 // --- The contact form -----------------------------------------------------------------------------
@@ -169,7 +175,7 @@ async function contact(request, env, cors) {
   return reply({ sent: true }, 200, cors);
 }
 
-/** A value from the Worker's cache, or made by `make` and kept for `seconds`. */
+/** A value from the Worker's cache, or made by `make` and kept for `seconds` (or seconds(value)). */
 async function cached(ctx, key, make, seconds) {
   const cache = caches.default;
   const cacheKey = new Request(`https://status.cache/${key}`);
@@ -177,7 +183,7 @@ async function cached(ctx, key, make, seconds) {
   if (hit) return hit.json();
   const value = await make();
   ctx.waitUntil(cache.put(cacheKey, new Response(JSON.stringify(value), {
-    headers: { "Cache-Control": `max-age=${seconds}` },
+    headers: { "Cache-Control": `max-age=${typeof seconds === "function" ? seconds(value) : seconds}` },
   })));
   return value;
 }
