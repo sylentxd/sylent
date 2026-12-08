@@ -406,7 +406,7 @@
         url: "https://cheevio.sylent.eu/",
         check: "https://cheevio.sylent.eu/",              // no data file: the page itself answering means online
         repo: "sylentxd/cheevio",
-        // No workflow: GitHub Pages publishes it straight from the branch, so there is no deploy run to watch.
+        workflow: "deploy.yml",                           // GitHub Actions publishes it (js/updating.js watches the same run)
       },
       {
         name: "Spotted",
@@ -416,6 +416,15 @@
         check: "https://spotted.sylent.eu/",              // no data file: the page itself answering means online
         repo: "sylentxd/spotted",
         workflow: "deploy.yml",                           // GitHub Actions publishes it (js/updating.js watches the same run)
+      },
+      {
+        name: "Dopamine",
+        logo: "assets/dopamine-icon.png",                 // Dopamine's icon (a copy of its assets/apple-touch-icon.png)
+        about: "Our World of Tanks clan [D4ME]: every member and their numbers, live.",
+        url: "https://dopamine.sylent.eu/",
+        check: "https://dopamine.sylent.eu/",             // no data file: the page itself answering means online
+        repo: "sylentxd/dopamine",
+        // No workflow: GitHub Pages publishes it straight from the branch, so there is no deploy run to watch.
       },
     ];
 
