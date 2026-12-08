@@ -115,23 +115,18 @@
       color: var(--footer-credit);
       font-size: 0.8125rem;
     }
-    /* "Report an issue": a pill at the right end of the footer bar (on the right-hand links' cell), or
-       centred under the bar when the bar is too narrow for both (the container query). */
-    .site-footer { container: footer / inline-size; }
-    .footer-links--right { grid-row: 1; grid-column: 3; }
+    /* "Report an issue": a pill centred under "Made by Sylent" (the same on every site). */
+    .footer-credit { grid-row: 1; grid-column: 2; }   /* in the middle column, whatever else the footer has */
     .footer-report {
-      grid-row: 1; grid-column: 3; justify-self: end;
+      grid-row: 2; grid-column: 1 / -1; justify-self: center;
       display: inline-flex; align-items: center; gap: 0.45rem;
-      margin-bottom: 0.35rem; padding: 0.42rem 0.95rem 0.42rem 0.8rem;
+      margin-top: 0.6rem; padding: 0.42rem 0.95rem 0.42rem 0.8rem;
       border: 1px solid #333; border-radius: 999px; background: rgba(255, 255, 255, 0.03);
       color: #c4c4c4; font-size: 0.875rem; font-weight: 500; text-decoration: none; white-space: nowrap;
       transition: color 0.25s, border-color 0.25s, background 0.25s;
     }
     .footer-report:hover, .footer-report:focus-visible { color: #fff; border-color: #e0204f; background: rgba(224, 32, 79, 0.14); outline: none; }
     .footer-report-icon { flex: none; color: #ff4d6d; }
-    @container footer (max-width: 980px) {
-      .footer-report { grid-row: 2; grid-column: 1 / -1; justify-self: center; margin: 0.75rem 0 0; }
-    }
     /* So it gets noticed: every 6 seconds the icon wiggles and a crimson ring pulses out of the pill.
        Calm again on hover, and off for people who ask for less motion. */
     .footer-report { position: relative; }
