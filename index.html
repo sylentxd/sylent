@@ -116,6 +116,8 @@
       color: var(--footer-credit);
       font-size: 0.8125rem;
     }
+    /* The version (js/version.js): always in the bottom-left corner of the window, never in the way. */
+    .site-version { position: fixed; left: 0.5rem; bottom: 0.5rem; z-index: 1000; padding: 0.15rem 0.5rem; border-radius: 999px; background: rgba(0, 0, 0, 0.65); backdrop-filter: blur(4px); color: #6b6b6b; font-size: 0.6875rem; font-variant-numeric: tabular-nums; line-height: 1.4; pointer-events: none; user-select: none; }
     /* "Report an issue": a pill centred under "Made by Sylent" (the same on every site). */
     .footer-credit { grid-row: 1; grid-column: 2; }   /* in the middle column, whatever else the footer has */
     .footer-report {
@@ -588,7 +590,7 @@
          online    its data file loads;
          updating  GitHub is rebuilding it right now (its "Update data and deploy" workflow is running);
          offline   it doesn't answer.
-       Under the name: its version (counted like dealium's footer: one version per commit), when it
+       Under the name: its version (the same as the site's bottom-left corner: <last commit's date><its short hash><commits>), when it
        was last deployed (both from the status Worker's /projects, which lists each repo and its deploy
        workflow in REPOS: add a new project there too), and when its data last changed (its `stat`).
        To add a project, add an entry to PROJECTS: `logo` is its icon (the site's favicon, as an SVG in
@@ -781,7 +783,7 @@
       }[state];
       const isDate = (value) => Boolean(value) && !Number.isNaN(Date.parse(value));
       card.querySelector(".project-meta").textContent = [
-        known.version,
+        known.version && `v${known.version}`,
         isDate(known.deployedAt) && `deployed ${timeAgo(known.deployedAt)}`,
         isDate(known.updated) && `data updated ${timeAgo(known.updated)}`,
       ].filter(Boolean).join(" · ");
@@ -983,5 +985,6 @@
       });
     })();
   </script>
+  <script src="js/version.js" data-repo="sylentxd/sylent"></script>
 </body>
 </html>

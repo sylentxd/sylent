@@ -16,7 +16,7 @@
 
      GET /projects
        200 { "projects": { "<owner/repo>": { "version", "committedAt", "building", "deployedAt" } } }
-           For sylent.eu's project cards: the version (one per commit, "v0.0.42"), when the last commit
+           For sylent.eu's project cards: the version (like every site's corner, js/version.js: <last commit's date><its short hash><commits>, "20261209879054b65"), when the last commit
            was made, whether GitHub is rebuilding the site right now and when its last deploy finished
            (null for a site without a deploy workflow). Asked of GitHub here, once for everyone, because
            GitHub lets each visitor ask only 60 times an hour. Kept PROJECTS_SECONDS (with the
@@ -98,8 +98,11 @@ async function projects(env, ctx) {
     const commits = await github(`${repo}/commits?per_page=1`);
     if (commits.ok) {
       const last = /[?&]page=(\d+)[^>]*>;\s*rel="last"/.exec(commits.headers.get("link") ?? "");
-      answer.version = `v0.0.${last ? last[1] : 1}`;
-      answer.committedAt = (await commits.json())?.[0]?.commit?.committer?.date ?? null;
+      const [commit] = (await commits.json()) ?? [];
+      answer.committedAt = commit?.commit?.committer?.date ?? null;
+      const date = String(answer.committedAt ?? "").slice(0, 10).replace(/-/g, "");   // "2026-12-09T…" → "20261209"
+      const sha = String(commit?.sha ?? "");
+      if (/^\d{8}$/.test(date) && /^[0-9a-f]{40}$/.test(sha)) answer.version = `${date}${sha.slice(0, 7)}${last ? last[1] : 1}`;
     }
     if (workflow) {
       const runs = await github(`${repo}/actions/workflows/${workflow}/runs?per_page=5`);
