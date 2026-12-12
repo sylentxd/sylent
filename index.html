@@ -783,7 +783,7 @@
       }[state];
       const isDate = (value) => Boolean(value) && !Number.isNaN(Date.parse(value));
       card.querySelector(".project-meta").textContent = [
-        known.version && `v${known.version}`,
+        known.version && `v${String(known.version).replace(/^v/, "")}`,   // one "v", whether or not the Worker already put one
         isDate(known.deployedAt) && `deployed ${timeAgo(known.deployedAt)}`,
         isDate(known.updated) && `data updated ${timeAgo(known.updated)}`,
       ].filter(Boolean).join(" · ");
@@ -976,6 +976,14 @@
           if (!response.ok) throw new Error(answer?.error || "It didn't go through. Try again in a minute.");
           form.message.value = "";
           say("Sent, thank you! I'll look into it.", "sent");
+          // Cheevio's site achievements (cheevio.sylent.eu): a message sent unlocks "Best User" there. Kept in a
+          // cookie for every sylent.eu site ("sylent_feats": ids, comma-separated), which Cheevio reads.
+          try {
+            const had = decodeURIComponent(document.cookie.match(/(?:^|;\s*)sylent_feats=([^;]*)/)?.[1] ?? "");
+            const ids = new Set(had.split(",").filter(Boolean));
+            ids.add("best-user");
+            document.cookie = `sylent_feats=${encodeURIComponent([...ids].join(","))}; domain=.sylent.eu; path=/; max-age=31536000; SameSite=Lax; Secure`;
+          } catch { /* cookies off: no achievement */ }
           setTimeout(() => { close(); say(""); }, 2500);
         } catch (error) {
           say(error.name === "TimeoutError" ? "No answer. Try again in a minute." : error.message, "error");
