@@ -981,6 +981,7 @@
           try {
             const had = decodeURIComponent(document.cookie.match(/(?:^|;\s*)sylent_feats=([^;]*)/)?.[1] ?? "");
             const ids = new Set(had.split(",").filter(Boolean));
+            if (ids.has("best-user")) ids.add("hero-we-deserve");   // the second report: "The Hero We Deserve"
             ids.add("best-user");
             document.cookie = `sylent_feats=${encodeURIComponent([...ids].join(","))}; domain=.sylent.eu; path=/; max-age=31536000; SameSite=Lax; Secure`;
           } catch { /* cookies off: no achievement */ }
