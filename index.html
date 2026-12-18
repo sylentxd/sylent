@@ -615,7 +615,7 @@
       {
         name: "Cheevio",
         accent: "#e0204f",
-        logo: "assets/cheevio-icon.svg",                  // Cheevio's favicon: the O (a copy of its assets/favicon.svg)
+        logo: "assets/cheevio-icon.svg?v=2",              // Cheevio's icon: its ring, as its apple-touch-icon.png (assets/favicon/)
         about: "Achievement tracker that doesn't discriminate.",
         url: "https://cheevio.sylent.eu/",
         check: "https://cheevio.sylent.eu/",              // no data file: the page itself answering means online
@@ -939,8 +939,12 @@
         const site = new URLSearchParams(location.search).get("site");
         const option = [...form.site.options].find((item) => item.value.toLowerCase() === String(site).toLowerCase());
         if (option) form.site.value = option.value;
+        // &page=<address>: the page the report came from (Cheevio's "Report an issue" sends it), at the top of the message.
+        const page = new URLSearchParams(location.search).get("page") ?? "";
+        if (/^https?:\/\/\S+$/.test(page) && page.length <= 500 && !form.message.value) form.message.value = `Page: ${page}\n\n`;
         if (!dialog.open) dialog.showModal();
         form.message.focus();
+        form.message.setSelectionRange(form.message.value.length, form.message.value.length);
       }
       function close() {
         if (dialog.open) dialog.close();
@@ -976,12 +980,11 @@
           if (!response.ok) throw new Error(answer?.error || "It didn't go through. Try again in a minute.");
           form.message.value = "";
           say("Sent, thank you! I'll look into it.", "sent");
-          // Cheevio's site achievements (cheevio.sylent.eu): a message sent unlocks "Best User" there. Kept in a
+          // Cheevio's site achievements (cheevio.sylent.eu): a message sent unlocks "The Hero We Deserve" there. Kept in a
           // cookie for every sylent.eu site ("sylent_feats": ids, comma-separated), which Cheevio reads.
           try {
             const had = decodeURIComponent(document.cookie.match(/(?:^|;\s*)sylent_feats=([^;]*)/)?.[1] ?? "");
             const ids = new Set(had.split(",").filter(Boolean));
-            if (ids.has("best-user")) ids.add("hero-we-deserve");   // the second report: "The Hero We Deserve"
             ids.add("best-user");
             document.cookie = `sylent_feats=${encodeURIComponent([...ids].join(","))}; domain=.sylent.eu; path=/; max-age=31536000; SameSite=Lax; Secure`;
           } catch { /* cookies off: no achievement */ }
