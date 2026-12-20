@@ -250,6 +250,9 @@
     .now a.now--live { border-color: rgba(255, 59, 59, 0.45); background: rgba(255, 59, 59, 0.08); }
     .now a.now--live::before { background: var(--live); box-shadow: 0 0 8px var(--live); animation: pulse 1.4s ease-in-out infinite; }
     .now a.now--spotify::before { background: #1db954; box-shadow: 0 0 8px #1db954; }
+    /* The Spotify cover replaces the green dot when the Worker sends one (.now-art in the pill). */
+    .now-art { flex-shrink: 0; width: 1.35rem; height: 1.35rem; border-radius: 0.3rem; object-fit: cover; }
+    .now a.now--spotify:has(.now-art)::before { display: none; }
     .now-time { color: var(--text-muted); font-variant-numeric: tabular-nums; }
     .now a.now--past { color: var(--text-muted); }
     .now a.now--past::before { background: var(--text-muted); box-shadow: none; }
@@ -840,12 +843,25 @@
       if (steam?.playing) {
         const store = steam.appid ? `https://store.steampowered.com/app/${steam.appid}/` : "https://steamcommunity.com/id/slntxd";
         now.push(link(store, "", "playing ", bold(steam.playing), " on Steam"));
+      } else if (steam?.online) {
+        // Online but not in a game: say so, with the same green dot as "playing".
+        now.push(link("https://steamcommunity.com/id/slntxd", "", "online on Steam"));
       }
       song = spotify?.playing && spotify.track ? spotify : null;
       if (song) {
         const by = song.artist ? ` by ${song.artist}` : "";
         const time = Object.assign(document.createElement("span"), { className: "now-time" });
-        now.push(link(song.url, "now--spotify", "listening to ", bold(song.track), by, time));
+        const pill = link(song.url, "now--spotify", "listening to ", bold(song.track), by, time);
+        if (song.art) {
+          // The album cover goes in front of the text and replaces the green dot (css: .now-art).
+          const art = document.createElement("img");
+          art.className = "now-art";
+          art.src = song.art;
+          art.alt = "";
+          pill.prepend(art);
+        }
+        if (song.album) pill.title = `${song.track}${by} — ${song.album}`;
+        now.push(pill);
         songTime = time;
         tickSong();
       } else {
