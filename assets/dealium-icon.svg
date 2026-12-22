@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <!-- dealium's favicon: the D logo (a copy of dealium assets/favicon.svg). -->
   <rect width="512" height="512" rx="107" fill="#000"/>
-  <g transform="translate(256 256) scale(1.25) translate(-263 -256)"><defs><mask id="hole" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><rect width="512" height="512" fill="#fff"/><path d="M200 205H272L310 256L272 307H200Z" stroke="#000" stroke-width="22" stroke-linejoin="round"/></mask></defs><path mask="url(#hole)" d="M128 138H300L398 256L300 374H128Z" fill="#f5c542" stroke="#f5c542" stroke-width="34" stroke-linejoin="round"/></g>
+  <g transform="translate(256 256) scale(1.05) translate(-251 -256)"><defs><mask id="hole" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><rect width="512" height="512" fill="#fff"/><path d="M200 205H272L310 256L272 307H200Z" stroke="#000" stroke-width="22" stroke-linejoin="round"/></mask></defs><path mask="url(#hole)" d="M128 138H300L398 256L300 374H128Z" fill="#f5c542" stroke="#f5c542" stroke-width="34" stroke-linejoin="round"/></g>
 </svg>
