@@ -25,8 +25,8 @@
      POST /contact   { "site", "message", "contact", "website" }   (JSON)
        200 { "sent": true }   400 { "error" }   429 { "error" } (too many from this visitor)
            The "Report an issue" form (sylent.eu/#contact, linked from every site's footer): the
-           message goes to a private Discord channel (the DISCORD_WEBHOOK secret: the channel's
-           webhook address). "site" is one of CONTACT_SITES, "contact" optional (how to answer),
+           message is mailed to me through Resend (the RESEND_API_KEY secret). If that fails, it goes
+           to a private Discord channel (the DISCORD_WEBHOOK secret: its webhook address). "site" is one of CONTACT_SITES, "contact" optional (how to answer),
            "website" a field people don't see: filled in, it's a bot, which is told it was sent.
            At most CONTACT_PER_HOUR a visitor (by IP address, not kept or sent anywhere).
 
@@ -37,7 +37,7 @@
 
    Setup: see worker/README.md. Secret STEAM_API_KEY; for Spotify the secrets SPOTIFY_CLIENT_ID,
    SPOTIFY_CLIENT_SECRET and SPOTIFY_REFRESH_TOKEN (made once with worker/spotify-token.mjs);
-   DISCORD_WEBHOOK for the contact form; ALLOWED_ORIGINS lists the sites that may read it. */
+   RESEND_API_KEY and DISCORD_WEBHOOK for the contact form; ALLOWED_ORIGINS lists the sites that may read it. */
 
 const CHANNELS = {
   kick: "sylentxd",                         // kick.com/<this>
@@ -134,11 +134,14 @@ async function projects(env, ctx) {
 
 const CONTACT_SITES = ["sylent.eu", "Dealium", "Cheevio", "Spotted", "Dopamine", "Something else"];
 const CONTACT_PER_HOUR = 5;
+// Resend's shared test address: it can only mail the Resend account's own address, so that has to be MAIL_TO.
+const MAIL_FROM = "sylent.eu contact <onboarding@resend.dev>";
+const MAIL_TO = ["sylent", "sylent.eu"].join("@");   // not written out: fewer spam bots find it
 
 async function contact(request, env, cors) {
   if (request.method !== "POST") return reply({ error: "Send the form with POST." }, 405, cors);
   if (!cors["Access-Control-Allow-Origin"]) return reply({ error: "Not allowed from this page." }, 403, cors);
-  if (!env.DISCORD_WEBHOOK) return reply({ error: "The contact form isn't set up yet." }, 503, cors);
+  if (!env.RESEND_API_KEY && !env.DISCORD_WEBHOOK) return reply({ error: "The contact form isn't set up yet." }, 503, cors);
 
   const form = await request.json().catch(() => null);
   if (!form || typeof form !== "object") return reply({ error: "Something went wrong with the form. Try again." }, 400, cors);
@@ -156,26 +159,62 @@ async function contact(request, env, cors) {
   if (count >= CONTACT_PER_HOUR) return reply({ error: "That's a lot of messages: try again in an hour." }, 429, cors);
   await caches.default.put(key, new Response(String(count + 1), { headers: { "Cache-Control": "max-age=3600" } }));
 
-  const response = await fetch(env.DISCORD_WEBHOOK, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      username: "sylent.eu contact",
-      allowed_mentions: { parse: [] },   // an @everyone in the message stays plain text
-      embeds: [{
-        title: `Report: ${site}`,
-        description: message,
-        color: 0xe0204f,
-        fields: [{ name: "Reply to", value: from || "(not given)" }],
-        timestamp: new Date().toISOString(),
-      }],
-    }),
-  });
-  if (!response.ok) {
-    console.error("contact: Discord answered", response.status);
-    return reply({ error: "It didn't go through. Try again in a minute." }, 502, cors);
-  }
+  // By mail; when that isn't set up or doesn't go through, to Discord, so no message is lost.
+  const sent = await sendMail(env, site, message, from) || await sendDiscord(env, site, message, from);
+  if (!sent) return reply({ error: "It didn't go through. Try again in a minute." }, 502, cors);
   return reply({ sent: true }, 200, cors);
+}
+
+/** Mails the message to me through Resend. Whether it went through. */
+async function sendMail(env, site, message, from) {
+  if (!env.RESEND_API_KEY) return false;
+  try {
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json", "User-Agent": "contact-form/1.0" },
+      body: JSON.stringify({
+        from: MAIL_FROM,
+        to: MAIL_TO,
+        subject: `Report: ${site}`,
+        text: `${message}\n\n--\nReply to: ${from || "(not given)"}`,
+        // Pressing Reply answers the visitor, when what they left is a mail address.
+        ...(/^[\w.+-]+@[a-z\d-]+(\.[a-z\d-]+)+$/i.test(from) && { reply_to: from }),
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) console.error("contact: Resend answered", response.status, await response.text());
+    return response.ok;
+  } catch (error) {
+    console.error("contact: Resend didn't answer", error);
+    return false;
+  }
+}
+
+/** Posts the message to the private Discord channel. Whether it went through. */
+async function sendDiscord(env, site, message, from) {
+  if (!env.DISCORD_WEBHOOK) return false;
+  try {
+    const response = await fetch(env.DISCORD_WEBHOOK, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        username: "sylent.eu contact",
+        allowed_mentions: { parse: [] },   // an @everyone in the message stays plain text
+        embeds: [{
+          title: `Report: ${site}`,
+          description: message,
+          color: 0xe0204f,
+          fields: [{ name: "Reply to", value: from || "(not given)" }],
+          timestamp: new Date().toISOString(),
+        }],
+      }),
+    });
+    if (!response.ok) console.error("contact: Discord answered", response.status);
+    return response.ok;
+  } catch (error) {
+    console.error("contact: Discord didn't answer", error);
+    return false;
+  }
 }
 
 /** A value from the Worker's cache, or made by `make` and kept for `seconds` (or seconds(value)). */

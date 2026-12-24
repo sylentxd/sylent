@@ -88,7 +88,7 @@
     }
 
     /* The contact form: a dialog over the page, opened by #contact (the other sites link to
-       sylent.eu/?site=Cheevio#contact, which picks that site). Sent to a private Discord channel. */
+       sylent.eu/?site=Cheevio#contact, which picks that site). Mailed to me. */
     .contact { width: min(calc(100% - 2rem), 28rem); padding: 0; border: 1px solid var(--line-hover); border-radius: 0.9rem; background: var(--card-bg); color: var(--text); font-family: inherit; }
     .contact::backdrop { background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(4px); }
     .contact-form { display: grid; gap: 0.9rem; padding: 1.4rem 1.4rem 1.2rem; }
@@ -313,7 +313,7 @@
   </script>
   <script>
     /* The contact form: opens on #contact (?site=Cheevio picks the site), sends to the status Worker's
-       /contact, which passes it on to a private Discord channel. */
+       /contact, which mails it to me (or posts it to a private Discord channel if that fails). */
     (() => {
       const CONTACT_API = "https://sylent-status.marttinjx.workers.dev/contact";
       const dialog = document.getElementById("contact");
