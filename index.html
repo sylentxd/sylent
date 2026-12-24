@@ -113,6 +113,28 @@
     .contact-send:hover, .contact-send:focus-visible { transform: translateY(-1px); outline: none; }
     .contact-send:disabled { opacity: 0.5; cursor: default; transform: none; }
 
+    /* It rises in, a row at a time. Sent, it shrinks to a point, which flies off as a shooting star (fly(), below). */
+    .contact { opacity: 0; transform: translateY(1.4rem) scale(0.97); transition: opacity 0.35s, transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), overlay 0.45s allow-discrete, display 0.45s allow-discrete; }
+    .contact::backdrop { opacity: 0; transition: opacity 0.45s, overlay 0.45s allow-discrete, display 0.45s allow-discrete; }
+    .contact[open], .contact[open]::backdrop { opacity: 1; transform: none; }
+    @starting-style {
+      .contact[open] { opacity: 0; transform: translateY(1.4rem) scale(0.97); }
+      .contact[open]::backdrop { opacity: 0; }
+    }
+    .contact--sent { transform: scale(0.02); transition-timing-function: ease-in; }
+    .contact[open] .contact-form > * { animation: contact-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+    .contact[open] .contact-form > :nth-child(2) { animation-delay: 0.07s; }
+    .contact[open] .contact-form > :nth-child(3) { animation-delay: 0.14s; }
+    .contact[open] .contact-form > :nth-child(4) { animation-delay: 0.21s; }
+    .contact[open] .contact-form > :last-child { animation-delay: 0.28s; }
+    @keyframes contact-in { from { opacity: 0; transform: translateY(0.7rem); } }
+    .contact-status--busy { animation: contact-busy 1s ease-in-out infinite alternate; }
+    @keyframes contact-busy { from { opacity: 0.35; } }
+    .comet { position: fixed; left: 0; top: 0; width: 9rem; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, #dfe8ff); filter: drop-shadow(0 0 5px #a9c4ff); offset-anchor: 100% 50%; transform-origin: 100% 50%; pointer-events: none; }
+    .sent-star { position: fixed; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: #fff; box-shadow: 0 0 8px 2px #a9c4ff; pointer-events: none; }
+    .sent { position: fixed; left: 1rem; right: 1rem; top: 42%; margin: 0; text-align: center; font-size: 0.95rem; opacity: 0; transition: opacity 0.8s; pointer-events: none; }
+    .sent--on { opacity: 1; }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition: none !important; animation: none !important; }
     }
@@ -121,7 +143,8 @@
 <body>
   <h1 class="sr-only">Sylent</h1>
 
-  <!-- The S logo (also assets/sylent-mark.svg) far away at the edge of dark water, under a big night sky. -->
+  <!-- The S logo (also assets/sylent-mark.svg) far away at the edge of dark water, under a big night sky.
+       js/scene.js draws it moving, in place of this still one, where the browser can. -->
   <svg class="scene" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <defs>
     <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#010204"/><stop offset=".7" stop-color="#070a11"/><stop offset="1" stop-color="#10151f"/></linearGradient>
@@ -199,6 +222,7 @@
       </div>
     </form>
   </dialog>
+  <p class="sent" id="sent" role="status"></p>
 
   <script>
     /* The night scene: its stars and hills (the same ones every time), and its light. */
@@ -244,6 +268,7 @@
       }
     })();
   </script>
+  <script src="js/scene.js?v=1"></script>
   <script>
     /* What I'm up to: live on Kick, the game on Steam, the song on Spotify. From the status Worker (worker/status.js), as
        those sites don't let other pages ask them. Asked every 10 seconds while the page is in view, and when it comes back. */
@@ -322,6 +347,8 @@
       const send = form.querySelector(".contact-send");
 
       function open() {
+        dialog.classList.remove("contact--sent");
+        say("");
         const site = new URLSearchParams(location.search).get("site");
         const option = [...form.site.options].find((item) => item.value.toLowerCase() === String(site).toLowerCase());
         if (option) form.site.value = option.value;
@@ -349,10 +376,35 @@
         status.className = `contact-status${kind ? ` contact-status--${kind}` : ""}`;
       }
 
+      // The message sent: a shooting star from where the form was up into the sky, where it stays as a new star.
+      const still = matchMedia("(prefers-reduced-motion: reduce)");
+      const sent = document.getElementById("sent");
+      async function fly() {
+        sent.textContent = "Sent, thank you! I'll look into it.";
+        sent.classList.add("sent--on");
+        setTimeout(() => sent.classList.remove("sent--on"), 4500);
+        if (still.matches) return;
+        const [x, y] = [innerWidth * (0.66 + Math.random() * 0.22), innerHeight * (0.1 + Math.random() * 0.14)];
+        const comet = Object.assign(document.createElement("div"), { className: "comet" });
+        comet.style.offsetPath = `path("M${innerWidth / 2} ${innerHeight / 2} Q${innerWidth * 0.56} ${y + innerHeight * 0.06} ${x} ${y}")`;
+        document.body.append(comet);
+        await comet.animate([
+          { offsetDistance: "0%", opacity: 0, transform: "scaleX(0.1)" },
+          { opacity: 1, transform: "none", offset: 0.35 },
+          { offsetDistance: "100%", opacity: 1, transform: "scaleX(0.05)" },
+        ], { duration: 1300, delay: 300, easing: "cubic-bezier(0.45, 0, 0.3, 1)", fill: "both" }).finished;
+        comet.remove();
+        const star = Object.assign(document.createElement("div"), { className: "sent-star" });
+        star.style.left = `${100 * x / innerWidth}%`;
+        star.style.top = `${100 * y / innerHeight}%`;
+        document.body.append(star);
+        star.animate({ scale: [0, 3.5, 1] }, { duration: 700, easing: "ease-out" });
+      }
+
       form.addEventListener("submit", async (event) => {
         event.preventDefault();
         send.disabled = true;
-        say("Sending…");
+        say("Sending…", "busy");
         try {
           const response = await fetch(CONTACT_API, {
             method: "POST",
@@ -365,7 +417,9 @@
           const answer = await response.json().catch(() => null);
           if (!response.ok) throw new Error(answer?.error || "It didn't go through. Try again in a minute.");
           form.message.value = "";
-          say("Sent, thank you! I'll look into it.", "sent");
+          dialog.classList.add("contact--sent");
+          close();
+          fly();
           // Cheevio's site achievements (cheevio.sylent.eu): a message sent unlocks "The Hero We Deserve" there. Kept in a
           // cookie for every sylent.eu site ("sylent_feats": ids, comma-separated), which Cheevio reads.
           try {
@@ -374,9 +428,9 @@
             ids.add("best-user");
             document.cookie = `sylent_feats=${encodeURIComponent([...ids].join(","))}; domain=.sylent.eu; path=/; max-age=31536000; SameSite=Lax; Secure`;
           } catch { /* cookies off: no achievement */ }
-          setTimeout(() => { close(); say(""); }, 2500);
         } catch (error) {
           say(error.name === "TimeoutError" ? "No answer. Try again in a minute." : error.message, "error");
+          if (!still.matches) dialog.animate({ translate: ["0", "-7px", "6px", "-4px", "2px", "0"] }, 380);
         } finally {
           send.disabled = false;
         }
