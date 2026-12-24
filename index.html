@@ -24,7 +24,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geom:ital,wght@0,300..900;1,300..900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@400..700&display=swap" rel="stylesheet">
 
   <style>
     @property --glow { syntax: "<color>"; inherits: true; initial-value: #8fa3c4; }   /* (declared as a colour, so it can fade) */
@@ -48,7 +48,7 @@
       overflow: hidden;
       color: var(--text);
       -webkit-font-smoothing: antialiased;
-      font-family: "Geom", system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+      font-family: "Inconsolata", Consolas, Menlo, monospace;
       transition: --glow 0.9s;
     }
     .scene { position: fixed; inset: 0; width: 100%; height: 100%; animation: dawn 2.4s ease-out both; }
@@ -57,20 +57,34 @@
     @keyframes twinkle { to { opacity: 0.15; } }
     .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-    /* The links along the bottom: the sites on the left, Steam and contact on the right. */
-    .links { position: fixed; left: 4rem; bottom: 3.6rem; display: flex; align-items: center; font-weight: 500; }
-    .links--me { left: auto; right: 4rem; }
+    /* Along the bottom: the sites on the left; on the right Steam and contact, with what I'm up to above them. */
+    .bottom { position: fixed; left: 4rem; right: 4rem; bottom: 3.6rem; display: flex; align-items: flex-end; justify-content: space-between; gap: 3rem; }
+    .me { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: end; gap: 0.9rem; min-width: 0; }
+    .links { display: flex; flex: none; align-items: center; font-weight: 500; }
     .links a { color: var(--text); text-decoration: none; transition: color 0.3s; }
     .links a:hover, .links a:focus-visible { color: color-mix(in srgb, var(--c) 80%, #fff); outline: none; }
     .links a:focus-visible { text-decoration: underline; text-underline-offset: 0.35em; }
     .links a + a::before { content: "/"; display: inline-block; margin: 0 0.95rem; color: rgba(255, 255, 255, 0.33); }
-    /* A phone: the sites under each other, Steam and contact in a quieter row below. */
+    /* "playing … ", "listening to …", "live on Kick: …": a line each while it's true (the script at the bottom), else nothing. */
+    .now { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: end; gap: 0.4rem; max-width: 100%; font-size: 0.9rem; }
+    .now:empty { display: none; }
+    .now a { display: flex; align-items: center; max-width: 100%; color: var(--text-muted); text-decoration: none; white-space: nowrap; transition: color 0.3s; }
+    .now a::before { content: ""; flex: none; width: 0.4rem; height: 0.4rem; margin-right: 0.6rem; border-radius: 50%; background: var(--online); }
+    .now a.now--live::before { background: var(--offline); }
+    .now b { color: var(--text-soft); font-weight: 500; transition: color 0.3s; }
+    .now a:hover, .now a:focus-visible, .now a:hover b, .now a:focus-visible b { color: var(--text); outline: none; }
+    .now-text { overflow: hidden; text-overflow: ellipsis; }   /* (a long name is cut, the song's time never) */
+    .now-time { flex: none; margin-left: 0.6rem; }
+    /* A phone: the sites under each other, the rest in quieter lines below. */
     @media (max-width: 640px) {
-      .links { left: 1.6rem; bottom: 5.4rem; flex-direction: column; align-items: flex-start; gap: 0.85rem; font-size: 1.1rem; }
+      .bottom { left: 1.6rem; right: 1.6rem; bottom: 2rem; flex-direction: column; align-items: stretch; gap: 1.8rem; }
+      .links { flex-direction: column; align-items: flex-start; gap: 0.85rem; font-size: 1.1rem; }
       .links a + a::before { content: none; }
-      .links--me { right: auto; bottom: 2rem; flex-direction: row; gap: 0; font-size: 0.95rem; }
-      .links--me a { color: var(--text-soft); }
-      .links--me a + a::before { content: "/"; margin: 0 0.8rem; }
+      .me, .now { justify-items: start; }
+      .me .links { flex-direction: row; gap: 0; font-size: 0.95rem; }
+      .me .links a { color: var(--text-soft); }
+      .me .links a + a::before { content: "/"; margin: 0 0.8rem; }
+      .now-time { display: none; }
     }
 
     /* The contact form: a dialog over the page, opened by #contact (the other sites link to
@@ -107,7 +121,7 @@
 <body>
   <h1 class="sr-only">Sylent</h1>
 
-  <!-- The S logo (also assets/sylent-mark.svg) at the edge of dark water, at night. -->
+  <!-- The S logo (also assets/sylent-mark.svg) far away at the edge of dark water, under a big night sky. -->
   <svg class="scene" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <defs>
     <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#010204"/><stop offset=".7" stop-color="#070a11"/><stop offset="1" stop-color="#10151f"/></linearGradient>
@@ -118,29 +132,38 @@
     <filter id="soft"><feGaussianBlur stdDeviation="14"/></filter>
     <radialGradient id="cm"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><mask id="cmm"><ellipse cx="800" cy="560" rx="900" ry="330" fill="url(#cm)"/></mask>
     <g id="s"><path d="M128 181a20 20 0 0 1 20-20H384V219H194V279H128Z"/><path d="M217 233H295V279H217Z"/><path d="M318 233H384V331a20 20 0 0 1-20 20H128V293H318Z"/></g>
+    <!-- The Milky Way: a slanted band of dust. -->
+    <filter id="dust" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".006 .011" numOctaves="6" seed="31"/><feColorMatrix values="0 0 0 0 .72  0 0 0 0 .79  0 0 0 0 1  0 2.6 0 0 -1.02"/></filter>
+    <radialGradient id="mg"><stop offset="0" stop-color="#fff" stop-opacity=".62"/><stop offset=".5" stop-color="#fff" stop-opacity=".2"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><mask id="milky" maskUnits="userSpaceOnUse" x="-300" y="-500" width="2200" height="1500"><ellipse cx="980" cy="250" rx="1000" ry="170" transform="rotate(-32 980 250)" fill="url(#mg)"/></mask>
     </defs>
     <rect width="1600" height="661" fill="url(#sky)"/><!-- (the script draws the stars and the hills) -->
     <g id="stars"></g>
-    <ellipse cx="800" cy="600" rx="820" ry="430" fill="url(#halo)"/>
+    <g mask="url(#milky)"><rect x="-300" y="-500" width="2200" height="1500" filter="url(#dust)"/></g>
+    <ellipse cx="800" cy="635" rx="344" ry="181" fill="url(#halo)"/>
     <g mask="url(#cmm)"><rect width="1600" height="661" filter="url(#cloud)" opacity=".2" style="mix-blend-mode:screen"/></g>
     <g id="hills"></g>
-    <g transform="translate(800 661) scale(.92) translate(-256 -351)"><use href="#s" style="fill:var(--glow)" filter="url(#soft)" opacity=".8"/><use href="#s" fill="#f6f8fc"/></g>
+    <g transform="translate(800 661) scale(.2) translate(-256 -351)"><use href="#s" style="fill:var(--glow)" filter="url(#soft)" opacity=".8"/><use href="#s" fill="#f6f8fc"/></g>
     <rect y="660" width="1600" height="340" fill="#030508"/>
     <ellipse cx="800" cy="664" rx="720" ry="120" fill="url(#halo)" opacity=".55"/>
-    <g mask="url(#fm)"><g filter="url(#wave)"><g transform="translate(800 663) scale(.92 -.92) translate(-256 -351)"><use href="#s" style="fill:var(--glow)"/></g></g></g>
+    <g mask="url(#fm)"><g filter="url(#wave)"><g transform="translate(800 663) scale(.2 -.2) translate(-256 -351)"><use href="#s" style="fill:var(--glow)"/></g></g></g>
     <rect y="659.5" width="1600" height="1.2" style="fill:var(--glow)" opacity=".35"/>
   </svg>
 
   <!-- --c: the colour the scene turns while the link is pointed at. -->
-  <nav class="links" aria-label="My sites">
-    <a style="--c: #f5c542" href="https://dealium.sylent.eu/">dealium</a>
-    <a style="--c: #ff2d62" href="https://cheevio.sylent.eu/">cheevio</a>
-    <a style="--c: #e2252b" href="https://spotted.sylent.eu/">spotted</a>
-  </nav>
-  <nav class="links links--me" aria-label="Steam and contact">
-    <a style="--c: #3d9be0" href="https://steamcommunity.com/id/slntxd" target="_blank" rel="noopener noreferrer">steam</a>
-    <a style="--c: #8fa3c4" href="#contact">contact</a>
-  </nav>
+  <div class="bottom">
+    <nav class="links" aria-label="My sites">
+      <a style="--c: #f5c542" href="https://dealium.sylent.eu/">dealium</a>
+      <a style="--c: #ff2d62" href="https://cheevio.sylent.eu/">cheevio</a>
+      <a style="--c: #e2252b" href="https://spotted.sylent.eu/">spotted</a>
+    </nav>
+    <div class="me">
+      <div class="now" id="now"></div>
+      <nav class="links" aria-label="Steam and contact">
+        <a style="--c: #3d9be0" href="https://steamcommunity.com/id/slntxd" target="_blank" rel="noopener noreferrer">steam</a>
+        <a style="--c: #8fa3c4" href="#contact">contact</a>
+      </nav>
+    </div>
+  </div>
 
   <!-- The contact form (#contact): see the script at the bottom. -->
   <dialog class="contact" id="contact" aria-labelledby="contact-title">
@@ -219,6 +242,73 @@
         link.addEventListener("focus", light);
         link.addEventListener("blur", dark);
       }
+    })();
+  </script>
+  <script>
+    /* What I'm up to: live on Kick, the game on Steam, the song on Spotify. From the status Worker (worker/status.js), as
+       those sites don't let other pages ask them. Asked every 10 seconds while the page is in view, and when it comes back. */
+    (() => {
+      const STATUS_API = "https://sylent-status.marttinjx.workers.dev";
+      const box = document.getElementById("now");
+      let song = null;       // { progressMs, durationMs, at (when that was), … } while one plays
+      let songTime = null;   // its "1:52 / 3:16"
+
+      function line(href, words, name, more = "") {
+        const link = Object.assign(document.createElement("a"), { href, target: "_blank", rel: "noopener noreferrer" });
+        const text = Object.assign(document.createElement("span"), { className: "now-text" });
+        text.append(words, Object.assign(document.createElement("b"), { textContent: name }), more);
+        link.append(text);
+        return link;
+      }
+
+      async function ask() {
+        let answer;
+        try {
+          const response = await fetch(STATUS_API, { cache: "no-store", signal: AbortSignal.timeout(8000) });
+          if (!response.ok) return;
+          answer = await response.json();
+        } catch {
+          return;   // no answer: leave things as they are
+        }
+        const { kick, steam, spotify } = answer ?? {};
+        const lines = [];
+        if (kick?.live) {
+          lines.push(line(kick.url, "live on Kick: ", kick.title || kick.category || "streaming"));
+          lines[0].className = "now--live";
+        }
+        if (steam?.playing) {
+          lines.push(line(steam.appid ? `https://store.steampowered.com/app/${steam.appid}/` : "https://steamcommunity.com/id/slntxd", "playing ", steam.playing));
+        }
+        song = spotify?.playing && spotify.track ? spotify : null;
+        songTime = null;
+        if (song) {
+          const link = line(song.url, "listening to ", song.track, song.artist ? ` by ${song.artist}` : "");
+          songTime = Object.assign(document.createElement("span"), { className: "now-time" });
+          link.append(songTime);
+          lines.push(link);
+          tick();
+        }
+        // (Only when something changed: a line being pointed at or focused isn't swapped out under you.)
+        const key = lines.map((link) => link.href + link.querySelector(".now-text").textContent).join("|");
+        if (key === box.dataset.key) {
+          songTime = box.querySelector(".now-time");
+          return tick();
+        }
+        box.dataset.key = key;
+        box.replaceChildren(...lines);
+      }
+
+      const clock = (ms) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
+      function tick() {
+        if (!song?.durationMs || !songTime) return;
+        const at = Math.min(song.durationMs, Math.max(0, song.progressMs + Date.now() - song.at));
+        songTime.textContent = `${clock(at)} / ${clock(song.durationMs)}`;
+      }
+
+      ask();
+      setInterval(() => { if (!document.hidden) ask(); }, 10000);
+      setInterval(tick, 1000);
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) ask(); });
     })();
   </script>
   <script>
