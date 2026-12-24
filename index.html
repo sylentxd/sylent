@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Sylent</title>
-  <meta name="description" content="Sylent on GitHub, Kick, YouTube and Steam.">
+  <meta name="description" content="Dealium, Cheevio and Spotted: free sites for gamers, made by Sylent.">
   <meta name="theme-color" content="#000000">
   <link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">
   <link rel="icon" href="favicon.ico?v=2" sizes="48x48">
@@ -14,7 +14,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Sylent">
   <meta property="og:title" content="Sylent">
-  <meta property="og:description" content="Sylent on GitHub, Kick, YouTube and Steam.">
+  <meta property="og:description" content="Dealium, Cheevio and Spotted: free sites for gamers, made by Sylent.">
   <meta property="og:url" content="https://sylent.eu/">
   <meta property="og:image" content="https://www.sylent.eu/assets/preview.png?v=1">
   <meta property="og:image:width" content="1200">
@@ -27,133 +27,50 @@
   <link href="https://fonts.googleapis.com/css2?family=Geom:ital,wght@0,300..900;1,300..900&display=swap" rel="stylesheet">
 
   <style>
-    /* Colours from dealium (css/styles.css). */
+    @property --glow { syntax: "<color>"; inherits: true; initial-value: #8fa3c4; }   /* (declared as a colour, so it can fade) */
     :root {
       --bg: #000000;
       --text: #f2f2f2;
-      --footer-link: #4f4f4f;
-      --footer-credit: #5f5f5f;
-      --footer-separator: #262626;
       --text-soft: #a8a8a8;
-      --text-muted: #6b6b6b;
-      --line: #222222;
+      --text-muted: #858585;
       --line-hover: #4a4a4a;
       --card-bg: #050505;
-      --gold: #f5c542;
       --online: #3ddc84;
       --offline: #ff4d4d;
-      --live: #ff3b3b;
     }
-
-    html { height: 100%; background: var(--bg); }
-
-    /* The page, with the footer bar under it, in the middle. No background of its own: html's black
-       shows, with body::before's light and grid over it. */
+    html { background: var(--bg); }
+    /* --glow lights the whole scene: a pale night blue, or the colour (--c) of the link pointed at. */
     body {
-      min-height: 100%;
+      --glow: #8fa3c4;
+      height: 100vh;
+      height: 100svh;
       margin: 0;
-      padding: 3rem 1.5rem 1.5rem;
-      box-sizing: border-box;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 4.5rem;
+      overflow: hidden;
       color: var(--text);
       -webkit-font-smoothing: antialiased;
       font-family: "Geom", system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+      transition: --glow 0.9s;
     }
+    .scene { position: fixed; inset: 0; width: 100%; height: 100%; animation: dawn 2.4s ease-out both; }
+    @keyframes dawn { from { opacity: 0; } }
+    .star { animation: twinkle 5s ease-in-out infinite alternate; }
+    @keyframes twinkle { to { opacity: 0.15; } }
+    .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-    /* Footer bar, copied from dealium: two groups of links with "made by Sylent with ♥"
-       exactly in the middle. */
-    .site-footer {
-      width: 100%;
-      display: grid;
-      grid-template-columns: 1fr auto 1fr;
-      align-items: center;
-      column-gap: 1.5rem;
-      white-space: nowrap;
-    }
-    .footer-links { display: flex; align-items: center; gap: 0.95rem; }
-    .footer-links--left  { justify-content: flex-end; }
-    .footer-links--right { justify-content: flex-start; }
-
-    .footer-links a {
-      flex-shrink: 0;
-      position: relative;
-      padding-bottom: 0.35rem;
-      color: var(--footer-link);
-      font-size: 0.8125rem;
-      text-decoration: none;
-      transition: color 0.3s;
-      outline: none;
-    }
-    .footer-links a::after {         /* underline that draws in on hover */
-      content: "";
-      position: absolute;
-      left: 0;
-      bottom: 0;
-      width: 100%;
-      height: 1px;
-      background: var(--text);
-      transform: scaleX(0);
-      transform-origin: left;
-      transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
-    }
-    .footer-links a:hover,
-    .footer-links a:focus-visible { color: var(--text); }
-    .footer-links a:hover::after,
-    .footer-links a:focus-visible::after { transform: scaleX(1); }
-
-    .footer-separator {
-      padding-bottom: 0.35rem;
-      color: var(--footer-separator);
-      font-size: 0.8125rem;
-      user-select: none;
-    }
-    .footer-credit {
-      padding-bottom: 0.35rem;
-      color: var(--footer-credit);
-      font-size: 0.8125rem;
-    }
-    /* The version (js/version.js): always in the bottom-left corner of the window, never in the way. */
-    .site-version { position: fixed; left: 0.5rem; bottom: 0.5rem; z-index: 1000; padding: 0.15rem 0.5rem; border-radius: 999px; background: rgba(0, 0, 0, 0.65); backdrop-filter: blur(4px); color: #6b6b6b; font-size: 0.6875rem; font-variant-numeric: tabular-nums; line-height: 1.4; pointer-events: none; user-select: none; }
-    /* "Report an issue": a pill centred under "Made by Sylent" (the same on every site). */
-    .footer-credit { grid-row: 1; grid-column: 2; }   /* in the middle column, whatever else the footer has */
-    .footer-report {
-      grid-row: 2; grid-column: 1 / -1; justify-self: center;
-      display: inline-flex; align-items: center; gap: 0.45rem;
-      margin-top: 0.6rem; padding: 0.42rem 0.95rem 0.42rem 0.8rem;
-      border: 1px solid #333; border-radius: 999px; background: rgba(255, 255, 255, 0.03);
-      color: #c4c4c4; font-size: 0.875rem; font-weight: 500; text-decoration: none; white-space: nowrap;
-      transition: color 0.25s, border-color 0.25s, background 0.25s;
-    }
-    .footer-report:hover, .footer-report:focus-visible { color: #fff; border-color: #e0204f; background: rgba(224, 32, 79, 0.14); outline: none; }
-    .footer-report-icon { flex: none; color: #ff4d6d; }
-    /* So it gets noticed: every 6 seconds the icon wiggles and a crimson ring pulses out of the pill.
-       Calm again on hover, and off for people who ask for less motion. */
-    .footer-report { position: relative; }
-    .footer-report::after {
-      content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none;
-      box-shadow: 0 0 0 0 rgba(224, 32, 79, 0.55);
-      animation: report-ring 6s ease-out 1.5s infinite;
-    }
-    .footer-report-icon { transform-origin: 50% 90%; animation: report-wiggle 6s ease-in-out 1.5s infinite; }
-    .footer-report:hover::after, .footer-report:focus-visible::after,
-    .footer-report:hover .footer-report-icon, .footer-report:focus-visible .footer-report-icon { animation: none; }
-    @keyframes report-ring {
-      0% { box-shadow: 0 0 0 0 rgba(224, 32, 79, 0.55); }
-      18%, 100% { box-shadow: 0 0 0 0.6rem rgba(224, 32, 79, 0); }
-    }
-    @keyframes report-wiggle {
-      0%, 14%, 100% { transform: none; }
-      2% { transform: rotate(-16deg) scale(1.15); }
-      5% { transform: rotate(14deg) scale(1.15); }
-      8% { transform: rotate(-10deg) scale(1.1); }
-      11% { transform: rotate(6deg); }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .footer-report::after, .footer-report-icon { animation: none; }
+    /* The links along the bottom: the sites on the left, Steam and contact on the right. */
+    .links { position: fixed; left: 4rem; bottom: 3.6rem; display: flex; align-items: center; font-weight: 500; }
+    .links--me { left: auto; right: 4rem; }
+    .links a { color: var(--text); text-decoration: none; transition: color 0.3s; }
+    .links a:hover, .links a:focus-visible { color: color-mix(in srgb, var(--c) 80%, #fff); outline: none; }
+    .links a:focus-visible { text-decoration: underline; text-underline-offset: 0.35em; }
+    .links a + a::before { content: "/"; display: inline-block; margin: 0 0.95rem; color: rgba(255, 255, 255, 0.33); }
+    /* A phone: the sites under each other, Steam and contact in a quieter row below. */
+    @media (max-width: 640px) {
+      .links { left: 1.6rem; bottom: 5.4rem; flex-direction: column; align-items: flex-start; gap: 0.85rem; font-size: 1.1rem; }
+      .links a + a::before { content: none; }
+      .links--me { right: auto; bottom: 2rem; flex-direction: row; gap: 0; font-size: 0.95rem; }
+      .links--me a { color: var(--text-soft); }
+      .links--me a + a::before { content: "/"; margin: 0 0.8rem; }
     }
 
     /* The contact form: a dialog over the page, opened by #contact (the other sites link to
@@ -182,413 +99,47 @@
     .contact-send:hover, .contact-send:focus-visible { transform: translateY(-1px); outline: none; }
     .contact-send:disabled { opacity: 0.5; cursor: default; transform: none; }
 
-    /* Behind everything: a faint light from the top of the page over a fine grid that fades out. */
-    body::before {
-      content: "";
-      position: fixed;
-      inset: 0;
-      z-index: -1;
-      pointer-events: none;
-      background:
-        radial-gradient(56rem 28rem at 50% -6rem, rgba(255, 255, 255, 0.08), transparent 70%),
-        linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px) 50% 0 / 3.5rem 3.5rem,
-        linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px) 50% 0 / 3.5rem 3.5rem;
-      -webkit-mask-image: radial-gradient(ellipse 75% 60% at 50% 0%, #000 25%, transparent 100%);
-      mask-image: radial-gradient(ellipse 75% 60% at 50% 0%, #000 25%, transparent 100%);
-    }
-
-    /* Everything above the footer: the header, the projects, then the video and Steam side by side. */
-    .page { width: min(100%, 58rem); display: grid; grid-template-columns: minmax(0, 1fr); gap: 4rem; }
-
-    /* Header: the S logo with a soft glow, and what Sylent is up to right now. */
-    .site-header { display: grid; justify-items: center; gap: 1.5rem; padding-top: 1.5rem; text-align: center; animation: rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-    .site-title { display: flex; justify-content: center; margin: 0; }
-    .site-mark { display: block; width: auto; height: 4.2rem; overflow: visible; filter: drop-shadow(0 0 2.2rem rgba(255, 255, 255, 0.18)); }
-
-    /* The logo builds itself once when the page opens: the top half slides in from the left, the
-       bottom half from the right, then the middle block appears. Skipped with reduced motion. */
-    .site-mark path { fill: var(--text); animation: 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-    .site-mark .mark-top    { animation-name: mark-from-left; }
-    .site-mark .mark-bottom { animation-name: mark-from-right; }
-    .site-mark .mark-middle { animation-name: mark-appear; animation-delay: 0.35s; transform-origin: 256px 256px; }
-    @keyframes mark-from-left  { from { opacity: 0; transform: translateX(-40px); } }
-    @keyframes mark-from-right { from { opacity: 0; transform: translateX(40px); } }
-    @keyframes mark-appear     { from { opacity: 0; transform: scale(0.4); } }
-    @keyframes rise            { from { opacity: 0; transform: translateY(0.8rem); } }
-
-    /* What Sylent is up to right now (live on Kick, playing on Steam, a song on Spotify): small pills
-       under the logo, each with a coloured dot. Hidden when there's nothing. */
-    .now { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin: 2rem 0 0; }
-    .now[hidden] { display: none; }
-    .now a {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.55rem;
-      max-width: 100%;
-      padding: 0.42rem 0.9rem 0.42rem 0.75rem;
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.03);
-      backdrop-filter: blur(6px);
-      color: var(--text-soft);
-      font-size: 0.8125rem;
-      text-decoration: none;
-      transition: color 0.3s, border-color 0.3s, background-color 0.3s;
-    }
-    .now a > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .now a:hover, .now a:focus-visible { border-color: var(--line-hover); background: rgba(255, 255, 255, 0.06); color: var(--text); outline: none; }
-    .now b { color: var(--text); font-weight: 500; }
-    .now a::before {
-      content: "";
-      flex-shrink: 0;
-      width: 0.5rem;
-      height: 0.5rem;
-      border-radius: 50%;
-      background: var(--online);
-      box-shadow: 0 0 8px var(--online);
-    }
-    .now a.now--live { border-color: rgba(255, 59, 59, 0.45); background: rgba(255, 59, 59, 0.08); }
-    .now a.now--live::before { background: var(--live); box-shadow: 0 0 8px var(--live); animation: pulse 1.4s ease-in-out infinite; }
-    .now a.now--spotify::before { background: #1db954; box-shadow: 0 0 8px #1db954; }
-    /* The Spotify cover replaces the green dot when the Worker sends one (.now-art in the pill). */
-    .now-art { flex-shrink: 0; width: 1.35rem; height: 1.35rem; border-radius: 0.3rem; object-fit: cover; }
-    .now a.now--spotify:has(.now-art)::before { display: none; }
-    .now-time { color: var(--text-muted); font-variant-numeric: tabular-nums; }
-    .now a.now--past { color: var(--text-muted); }
-    .now a.now--past::before { background: var(--text-muted); box-shadow: none; }
-
-    /* Section headings: a small label with a line running out to the right. */
-    .section-title {
-      display: flex;
-      align-items: center;
-      gap: 0.9rem;
-      margin: 0 0 1.1rem;
-      color: var(--text-muted);
-      font-size: 0.75rem;
-      font-weight: 500;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-    }
-    .section-title::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--line), transparent); }
-
-    /* Projects: a card each, two side by side, with its status (online, updating, offline). */
-    .project-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
-    .project-list > li { display: flex; }
-    .project {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 1.15rem;
-      padding: 1.35rem 1.35rem 1.1rem;
-      border: 1px solid var(--line);
-      border-radius: 1.1rem;
-      background: linear-gradient(180deg, #0c0c0c, #050505);
-      color: var(--text);
-      text-decoration: none;
-      position: relative;
-      isolation: isolate;          /* the glows (::before, ::after) stay above the background, under the content */
-      overflow: hidden;
-      transition: border-color 0.35s, transform 0.35s, box-shadow 0.35s;
-    }
-    /* Each card glows in its project's colour (--accent, from PROJECTS) from the top left corner, and a
-       softer light follows the pointer over it (--x, --y: set where the cards are made). */
-    .project::before,
-    .project::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
-    .project::before { background: radial-gradient(20rem circle at 0 0, color-mix(in srgb, var(--accent, #888) 20%, transparent), transparent 65%); }
-    .project::after {
-      background: radial-gradient(20rem circle at var(--x, 50%) var(--y, 50%), color-mix(in srgb, var(--accent, #888) 30%, transparent), transparent 70%);
-      opacity: 0;
-      transition: opacity 0.35s;
-    }
-    .project:hover,
-    .project:focus-visible {
-      border-color: color-mix(in srgb, var(--accent, #888) 50%, var(--line));
-      box-shadow: 0 1.5rem 3rem -2rem color-mix(in srgb, var(--accent, #888) 70%, transparent);
-      transform: translateY(-3px);
-      outline: none;
-    }
-    .project:hover::after, .project:focus-visible::after { opacity: 1; }
-    /* The card's edge lights up near the pointer, also on the cards beside the one it's over. */
-    .project-edge {
-      position: absolute;
-      inset: -1px;
-      padding: 1.5px;              /* the line's width: the mask leaves only the padding */
-      border-radius: inherit;
-      background: radial-gradient(22rem circle at var(--x, 50%) var(--y, 50%), color-mix(in srgb, var(--accent, #888) 75%, #fff), color-mix(in srgb, var(--accent, #888) 60%, transparent) 40%, transparent 75%);
-      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-      -webkit-mask-composite: xor;
-      mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-      opacity: 0;
-      transition: opacity 0.4s;
-      pointer-events: none;
-    }
-    .project-list:hover .project-edge { opacity: 1; }
-    /* A faded picture of the site (`shot` in PROJECTS) on the card's right side, brighter when pointed at. */
-    .project-shot {
-      position: absolute;
-      z-index: -1;
-      top: 0;
-      right: 0;
-      width: 62%;
-      height: 100%;
-      object-fit: cover;
-      object-position: 50% 0;
-      opacity: 0.42;
-      -webkit-mask: linear-gradient(90deg, transparent, #000 65%), linear-gradient(#000 45%, transparent 82%);
-      -webkit-mask-composite: source-in;
-      mask: linear-gradient(90deg, transparent, #000 65%), linear-gradient(#000 45%, transparent 82%);
-      mask-composite: intersect;
-      transform-origin: 100% 0;
-      transition: opacity 0.4s, transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
-      pointer-events: none;
-    }
-    .project:hover .project-shot,
-    .project:focus-visible .project-shot { opacity: 0.85; transform: scale(1.04); }
-    .project .status { background: rgba(10, 10, 10, 0.88); }   /* (readable on the picture) */
-
-    .project-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-    .project-name { font-size: 1.5rem; font-style: italic; font-weight: 600; letter-spacing: -0.04em; line-height: 1.1; }
-    .project-logo {
-      display: block;
-      width: 3rem;
-      height: 3rem;
-      border-radius: 22%;
-      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 0.6rem 1.6rem -0.6rem color-mix(in srgb, var(--accent, #888) 80%, transparent);
-      transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
-    }
-    .project:hover .project-logo,
-    .project:focus-visible .project-logo { transform: rotate(-6deg) scale(1.07); }
-    .project-about { display: grid; gap: 0.3rem; color: var(--text-soft); font-size: 0.875rem; line-height: 1.45; }
-    .project-title { color: var(--text); font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; }
-    .project-title::after {           /* an arrow that slides in on hover */
-      content: "→";
-      display: inline-block;
-      margin-left: 0.45rem;
-      color: var(--accent, var(--text-soft));
-      opacity: 0;
-      transform: translateX(-0.35rem);
-      transition: opacity 0.3s, transform 0.3s;
-    }
-    .project:hover .project-title::after,
-    .project:focus-visible .project-title::after { opacity: 1; transform: none; }
-    /* A live number under the description ("85 deals right now"), the number in the project's colour. */
-    .project-stat { margin-top: 0.3rem; color: var(--text-soft); font-size: 0.8125rem; }
-    .project-stat:empty { display: none; }
-    .project-stat b { color: var(--accent, var(--text)); font-weight: 700; font-variant-numeric: tabular-nums; }
-    /* Version, deploy and data times, along the bottom of the card. */
-    .project-meta { margin-top: auto; padding-top: 0.85rem; border-top: 1px solid rgba(255, 255, 255, 0.06); color: var(--text-muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
-    .project-meta:empty { display: none; }
-
-    /* The cards come in one after another when the page opens (--i: the card's place, set in makeCard's loop). */
-    .project-list > li { animation: card-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(0.3s + var(--i, 0) * 0.08s); }
-    @keyframes card-in { from { opacity: 0; transform: translateY(0.8rem); } }
-
-    .status {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.45rem;
-      padding: 0.3rem 0.7rem;
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      background: rgba(0, 0, 0, 0.45);
-      color: var(--text-muted);
-      font-size: 0.75rem;
-      white-space: nowrap;
-    }
-    .status::before {
-      content: "";
-      width: 0.5rem;
-      height: 0.5rem;
-      border-radius: 50%;
-      background: var(--text-muted);
-    }
-    .status--online { color: var(--text-soft); }
-    .status--online::before { background: var(--online); box-shadow: 0 0 8px var(--online); }
-    .status--updating { border-color: rgba(245, 197, 66, 0.35); color: var(--gold); }
-    .status--updating::before { background: var(--gold); animation: pulse 1.4s ease-in-out infinite; }
-    .status--offline { border-color: rgba(255, 77, 77, 0.35); color: var(--offline); }
-    .status--offline::before { background: var(--offline); }
-    @keyframes pulse { 50% { opacity: 0.3; } }
-
-    /* Steam level after the Steam link in the footer (number of games on hover). */
-    .level-badge {
-      margin-left: 0.4rem;
-      padding: 0 0.35rem;
-      border: 1px solid var(--footer-separator);
-      border-radius: 999px;
-      color: var(--footer-link);
-      font-size: 0.625rem;
-      vertical-align: 0.1em;
-    }
-    .level-badge[hidden] { display: none; }
-
-    /* The latest video and recently played, side by side (one under the other on phones; whichever
-       has nothing yet is hidden and the other takes the row). */
-    .media { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 4rem 1.5rem; animation: rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.5s both; }
-    .media:not(:has(> section:not([hidden]))) { display: none; }
-    .media > [hidden] { display: none; }
-    /* Side by side, both cards are as tall as the taller one: the games share its height evenly. */
-    .media > section { display: flex; flex-direction: column; }
-    .video-card, .recent-list { flex: 1; }
-    .video-card { align-content: start; }
-    .recent-list { grid-auto-rows: 1fr; }
-    .recent-list > li { display: grid; }
-
-    /* Latest YouTube video: the thumbnail big, with a play button that lights up on hover. */
-    .video-card {
-      display: grid;
-      gap: 0.85rem;
-      padding: 0.6rem 0.6rem 0.9rem;
-      border: 1px solid var(--line);
-      border-radius: 1.1rem;
-      background: linear-gradient(180deg, #0c0c0c, #050505);
-      color: var(--text);
-      text-decoration: none;
-      transition: border-color 0.35s, transform 0.35s;
-    }
-    .video-card:hover, .video-card:focus-visible { border-color: var(--line-hover); transform: translateY(-3px); outline: none; }
-    .video-frame { position: relative; display: block; overflow: hidden; border-radius: 0.7rem; background: #111; }
-    .video-thumb { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
-    .video-card:hover .video-thumb, .video-card:focus-visible .video-thumb { transform: scale(1.04); }
-    .video-play {
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      display: grid;
-      place-items: center;
-      width: 3.2rem;
-      height: 3.2rem;
-      border-radius: 50%;
-      background: rgba(0, 0, 0, 0.55);
-      backdrop-filter: blur(6px);
-      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18);
-      color: #fff;
-      transform: translate(-50%, -50%);
-      transition: background-color 0.3s, transform 0.3s;
-    }
-    .video-card:hover .video-play, .video-card:focus-visible .video-play { background: #ff0033; transform: translate(-50%, -50%) scale(1.08); }
-    .video-text { display: grid; gap: 0.3rem; min-width: 0; padding: 0 0.4rem; }
-    .video-name {
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-      font-size: 0.95rem;
-      font-weight: 500;
-      line-height: 1.35;
-    }
-    .video-date { color: var(--text-muted); font-size: 0.75rem; }
-
-    /* Recently played on Steam: up to 3 rows in one card. */
-    .recent-list {
-      display: grid;
-      gap: 0.15rem;
-      margin: 0;
-      padding: 0.45rem;
-      border: 1px solid var(--line);
-      border-radius: 1.1rem;
-      background: linear-gradient(180deg, #0c0c0c, #050505);
-      list-style: none;
-    }
-    .recent-game {
-      display: grid;
-      grid-template-columns: 8rem minmax(0, 1fr);
-      grid-template-rows: 1fr 1fr;
-      align-items: center;
-      column-gap: 0.95rem;
-      padding: 0.5rem;
-      border-radius: 0.7rem;
-      color: var(--text);
-      text-decoration: none;
-      transition: background-color 0.3s;
-    }
-    .recent-game:hover, .recent-game:focus-visible { background: rgba(255, 255, 255, 0.05); outline: none; }
-    .recent-cover { grid-row: 1 / 3; display: block; width: 100%; height: auto; aspect-ratio: 184 / 69; object-fit: cover; border-radius: 0.4rem; background: #111; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06); }
-    .recent-name { align-self: end; overflow: hidden; font-size: 0.9rem; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
-    .recent-hours { align-self: start; margin-top: 0.15rem; color: var(--text-muted); font-size: 0.75rem; white-space: nowrap; }
-
-    @media (max-width: 640px) {
-      body { padding-top: 2rem; }
-      .page { gap: 3.25rem; }
-      .project-list { grid-template-columns: minmax(0, 1fr); }
-      .project-shot { width: 70%; opacity: 0.34; }
-      .recent-game { grid-template-columns: 5.5rem minmax(0, 1fr); }
-      .project-meta { font-size: 0.6875rem; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .project, .project-logo, .project-title::after, .video-thumb { transition: none; }
-      .project:hover, .project:focus-visible, .video-card:hover, .video-card:focus-visible,
-      .project:hover .project-logo, .project:focus-visible .project-logo, .project:hover .project-shot, .project:focus-visible .project-shot, .video-card:hover .video-thumb { transform: none; }
-    }
-
-    @media (max-width: 760px) {
-      .site-footer { column-gap: 0.9rem; }
-      .footer-links { gap: 0.8rem; }
-      .footer-links a { font-size: 0.6875rem; }
-      .footer-separator { display: none; }
-      .footer-credit { font-size: 0.6875rem; }
-    }
-
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition: none !important; animation: none !important; }
     }
   </style>
 </head>
-
 <body>
-  <main class="page">
-    <header class="site-header">
-      <h1 class="site-title">
-        <!-- The S logo (also assets/sylent-mark.svg), drawn here so its parts can be animated. -->
-        <svg class="site-mark" viewBox="128 161 256 190" width="256" height="190" role="img" aria-label="Sylent">
-          <path class="mark-top" d="M128 181a20 20 0 0 1 20-20H384V219H194V279H128Z"/>
-          <path class="mark-middle" d="M217 233H295V279H217Z"/>
-          <path class="mark-bottom" d="M318 233H384V331a20 20 0 0 1-20 20H128V293H318Z"/>
-        </svg>
-      </h1>
-      <!-- "live on Kick: ..." and "playing ... on Steam" while true; otherwise when the last stream was. -->
-      <p class="now" id="now" aria-live="polite" hidden></p>
-    </header>
+  <h1 class="sr-only">Sylent</h1>
 
-    <!-- Projects, filled from PROJECTS in the script at the bottom. -->
-    <section class="projects" aria-labelledby="projects-title">
-      <h2 class="section-title" id="projects-title">Projects</h2>
-      <ul class="project-list" id="project-list"></ul>
-    </section>
+  <!-- The S logo (also assets/sylent-mark.svg) at the edge of dark water, at night. -->
+  <svg class="scene" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#010204"/><stop offset=".7" stop-color="#070a11"/><stop offset="1" stop-color="#10151f"/></linearGradient>
+    <radialGradient id="halo"><stop offset="0" style="stop-color:var(--glow)" stop-opacity=".75"/><stop offset=".35" style="stop-color:var(--glow)" stop-opacity=".22"/><stop offset="1" style="stop-color:var(--glow)" stop-opacity="0"/></radialGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="fm"><rect x="0" y="660" width="1600" height="230" fill="url(#fade)"/></mask>
+    <filter id="cloud" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".0028 .009" numOctaves="5" seed="11"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 2.6 -1.15"/></filter>
+    <filter id="wave" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".006 .09" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="26" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation="1.6"/></filter>
+    <filter id="soft"><feGaussianBlur stdDeviation="14"/></filter>
+    <radialGradient id="cm"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><mask id="cmm"><ellipse cx="800" cy="560" rx="900" ry="330" fill="url(#cm)"/></mask>
+    <g id="s"><path d="M128 181a20 20 0 0 1 20-20H384V219H194V279H128Z"/><path d="M217 233H295V279H217Z"/><path d="M318 233H384V331a20 20 0 0 1-20 20H128V293H318Z"/></g>
+    </defs>
+    <rect width="1600" height="661" fill="url(#sky)"/><!-- (the script draws the stars and the hills) -->
+    <g id="stars"></g>
+    <ellipse cx="800" cy="600" rx="820" ry="430" fill="url(#halo)"/>
+    <g mask="url(#cmm)"><rect width="1600" height="661" filter="url(#cloud)" opacity=".2" style="mix-blend-mode:screen"/></g>
+    <g id="hills"></g>
+    <g transform="translate(800 661) scale(.92) translate(-256 -351)"><use href="#s" style="fill:var(--glow)" filter="url(#soft)" opacity=".8"/><use href="#s" fill="#f6f8fc"/></g>
+    <rect y="660" width="1600" height="340" fill="#030508"/>
+    <ellipse cx="800" cy="664" rx="720" ry="120" fill="url(#halo)" opacity=".55"/>
+    <g mask="url(#fm)"><g filter="url(#wave)"><g transform="translate(800 663) scale(.92 -.92) translate(-256 -351)"><use href="#s" style="fill:var(--glow)"/></g></g></g>
+    <rect y="659.5" width="1600" height="1.2" style="fill:var(--glow)" opacity=".35"/>
+  </svg>
 
-    <div class="media">
-      <!-- The newest YouTube video, filled in by the script (hidden until it has one). -->
-      <section class="video" id="video" aria-labelledby="video-title" hidden>
-        <h2 class="section-title" id="video-title">Latest video</h2>
-        <a class="video-card" id="video-card" target="_blank" rel="noopener noreferrer">
-          <span class="video-frame">
-            <img class="video-thumb" id="video-thumb" alt="" width="320" height="180">
-            <span class="video-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5.5v13l10.5-6.5Z"/></svg></span>
-          </span>
-          <span class="video-text">
-            <span class="video-name" id="video-name"></span>
-            <span class="video-date" id="video-date"></span>
-          </span>
-        </a>
-      </section>
-
-      <!-- The last games played on Steam, filled in by the script (hidden until it has some). -->
-      <section class="recent" id="recent" aria-labelledby="recent-title" hidden>
-        <h2 class="section-title" id="recent-title">Recently played</h2>
-        <ul class="recent-list" id="recent-list"></ul>
-      </section>
-    </div>
-  </main>
-
-  <nav class="site-footer" aria-label="Social links">
-    <span class="footer-links footer-links--left">
-      <a href="https://github.com/sylentxd" target="_blank" rel="noopener noreferrer">GitHub</a>
-    </span>
-    <span class="footer-credit">Made by Sylent with ♥</span>
-    <span class="footer-links footer-links--right">
-      <a href="https://steamcommunity.com/id/slntxd" target="_blank" rel="noopener noreferrer">Steam<span class="level-badge" id="steam-level" hidden></span></a>
-    </span>
-    <a class="footer-report" href="#contact" title="Something broken, or a question? Send me a message"><svg class="footer-report-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 20.5l1.6-5.3A8.4 8.4 0 1 1 21 11.5Z"/><path d="M12 7.5v4.5"/><path d="M12 15.5h.01"/></svg>Report an issue</a>
+  <!-- --c: the colour the scene turns while the link is pointed at. -->
+  <nav class="links" aria-label="My sites">
+    <a style="--c: #f5c542" href="https://dealium.sylent.eu/">dealium</a>
+    <a style="--c: #ff2d62" href="https://cheevio.sylent.eu/">cheevio</a>
+    <a style="--c: #e2252b" href="https://spotted.sylent.eu/">spotted</a>
+  </nav>
+  <nav class="links links--me" aria-label="Steam and contact">
+    <a style="--c: #3d9be0" href="https://steamcommunity.com/id/slntxd" target="_blank" rel="noopener noreferrer">steam</a>
+    <a style="--c: #8fa3c4" href="#contact">contact</a>
   </nav>
 
   <!-- The contact form (#contact): see the script at the bottom. -->
@@ -627,388 +178,48 @@
   </dialog>
 
   <script>
-    /* Each project's status, checked when the page opens and every 2 minutes:
-         online    its data file loads;
-         updating  GitHub is rebuilding it right now (its "Update data and deploy" workflow is running);
-         offline   it doesn't answer.
-       Under the name: its version (the same as the site's bottom-left corner: <last commit's date><its short hash><commits>), when it
-       was last deployed (both from the status Worker's /projects, which lists each repo and its deploy
-       workflow in REPOS: add a new project there too), and when its data last changed (its `stat`).
-       To add a project, add an entry to PROJECTS: `logo` is its icon (the site's favicon, as an SVG in
-       assets/, so it stays sharp; leave it out to show `name` as text) and `about` a short description under its name beside it (keep it to
-       one line, about 40 characters). `shot` is a picture of the site, 900 px wide, faded on the card's right side. */
-    const PROJECTS = [
-      {
-        name: "Dealium",
-        accent: "#f5c542",                                // its colour on this page: the card's glow and hover
-        logo: "assets/dealium-icon.svg?v=3",              // dealium's favicon: the D (a copy of its assets/favicon.svg)
-        shot: "assets/shot-dealium.webp",
-        about: "All game deals in one place.",
-        url: "https://dealium.sylent.eu/",
-        check: "https://dealium.sylent.eu/data.json",    // must allow other sites to read it (GitHub Pages does)
-        repo: "sylentxd/dealium",
-        // Its data file (already loaded for the status): the different Steam games on sale on the page.
-        stat: async (data) => {
-          const groups = [...(data?.dealTiers ?? []), ...(data?.priceGroups ?? []), ...(data?.historicalDeals ?? [])];
-          const deals = new Set(groups.flatMap((group) => group.games ?? []).map((game) => game.appid)).size;
-          return { parts: deals ? [deals, "Steam deals right now"] : null, updated: data?.updated };
-        },
-      },
-      {
-        name: "Cheevio",
-        accent: "#e0204f",
-        logo: "assets/cheevio-icon.svg?v=3",              // Cheevio's icon: its flame, as its apple-touch-icon.png (assets/favicon/)
-        shot: "assets/shot-cheevio.webp",
-        about: "Achievement tracker that doesn't discriminate.",
-        url: "https://cheevio.sylent.eu/",
-        check: "https://cheevio.sylent.eu/",              // no data file: the page itself answering means online
-        repo: "sylentxd/cheevio",
-        // Its helper (which must list this site in ALLOWED_ORIGINS): how many hunters are on the scoreboard.
-        stat: async () => {
-          const board = await askJson("https://cheevio.marttinjx.workers.dev/scoreboard?limit=1");
-          // latest: when its scoreboard last counted a player (seconds)
-          return board ? { parts: board.total ? [board.total, "hunters on the scoreboard"] : null, updated: board.latest } : null;
-        },
-      },
-      {
-        name: "Spotted",
-        accent: "#e2252b",
-        logo: "assets/spotted-icon.png?v=2",              // Spotted's favicon: the stencil S in lock-on brackets (a copy of its assets/apple-touch-icon.png)
-        shot: "assets/shot-spotted.webp",
-        about: "Everything a tanker needs.",
-        url: "https://spotted.sylent.eu/",
-        check: "https://spotted.sylent.eu/",              // no data file: the page itself answering means online
-        repo: "sylentxd/spotted",
-        // Its helper (which must list this site in ALLOWED_ORIGINS): how many tankers are on the scoreboard.
-        stat: async () => {
-          const board = await askJson("https://spotted.marttinjx.workers.dev/scoreboard?limit=1");
-          return board ? { parts: board.total ? [board.total, "tankers on the scoreboard"] : null, updated: board.latest } : null;
-        },
-      },
-      {
-        name: "Dopamine",
-        accent: "#f59e0b",
-        logo: "assets/dopamine-icon.png",                 // Dopamine's icon (a copy of its assets/apple-touch-icon.png)
-        shot: "assets/shot-dopamine.webp",
-        about: "My World of Tanks clan.",
-        url: "https://dopamine.sylent.eu/",
-        check: "https://dopamine.sylent.eu/",             // no data file: the page itself answering means online
-        repo: "sylentxd/dopamine",
-        // Spotted's helper: the clan's members, and how many of them played in the last 7 days.
-        stat: async () => {
-          const clan = await askJson("https://spotted.marttinjx.workers.dev/clan?tag=D4ME");
-          const members = clan?.members ?? [];
-          if (!members.length) return null;
-          const weekAgo = Date.now() / 1000 - 7 * 86400;
-          // at: when the helper last asked Wargaming about the clan (seconds)
-          return { parts: [members.length, "members", members.filter((member) => member.lastBattle > weekAgo).length, "played this week"], updated: clan.at };
-        },
-      },
-    ];
-
-    const RECHECK_MS = 2 * 60000;
-    // Version and deploys of every project, from the status Worker (worker/status.js, GET /projects), which
-    // asks GitHub once for everyone: GitHub lets each visitor ask only 60 times an hour.
-    const PROJECTS_API = "https://sylent-status.marttinjx.workers.dev/projects";
-    const relative = new Intl.RelativeTimeFormat("en", { numeric: "auto", style: "short" });   // "35 min. ago": the line fits on one row
-
-    /** "2 hours ago", "yesterday". */
-    function timeAgo(value) {
-      const seconds = (Date.parse(value) - Date.now()) / 1000;
-      for (const [unit, size] of [["year", 31536000], ["month", 2592000], ["week", 604800], ["day", 86400], ["hour", 3600], ["minute", 60]]) {
-        if (Math.abs(seconds) >= size) return relative.format(Math.round(seconds / size), unit);
+    /* The night scene: its stars and hills (the same ones every time), and its light. */
+    (() => {
+      let seed = 7;
+      const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+      function add(id, name, attributes) {
+        const shape = document.createElementNS("http://www.w3.org/2000/svg", name);
+        for (const [key, value] of Object.entries(attributes)) shape.setAttribute(key, value);
+        document.getElementById(id).append(shape);
+        return shape;
       }
-      return "just now";
-    }
 
-    /** JSON from an address, or null when it doesn't answer within 8 seconds. */
-    async function askJson(address) {
-      try {
-        const response = await fetch(address, { cache: "no-store", signal: AbortSignal.timeout(8000) });
-        return response.ok ? await response.json() : null;
-      } catch {
-        return null;
+      // More and brighter stars higher up; every sixth one twinkles.
+      for (let i = 0; i < 230; i++) {
+        const y = random() ** 1.5 * 600;
+        const opacity = (1 - y / 660) * (0.25 + random() * 0.75);
+        const star = add("stars", "circle", { cx: random() * 1600, cy: y, r: 0.4 + random() ** 4 * 1.5, fill: "#dfe8ff", opacity: opacity.toFixed(2) });
+        if (i % 6) continue;
+        star.setAttribute("class", "star");
+        star.style.animationDelay = `${-random() * 5}s`;
       }
-    }
 
-    /**
-     * "85 Steam deals right now", the numbers in bold, from the project's stat: { parts (pairs of number
-     * and words), updated (when its data last changed: a date, or Unix seconds) }. null: leave what's shown.
-     */
-    async function readStat(project, data) {
-      if (!project.stat) return null;
-      try { return await project.stat(data); } catch { return null; }
-    }
-
-    function showStat(card, parts) {
-      if (!parts) return;
-      const line = card.querySelector(".project-stat");
-      const pieces = [];
-      for (let i = 0; i < parts.length; i += 2) {
-        if (pieces.length) pieces.push(" · ");
-        pieces.push(Object.assign(document.createElement("b"), { textContent: Number(parts[i]).toLocaleString("en") }), ` ${parts[i + 1]}`);
-      }
-      line.replaceChildren(...pieces);
-      if (counted.has(line) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      counted.add(line);
-      new IntersectionObserver((entries, observer) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
-        observer.disconnect();
-        line.querySelectorAll("b").forEach(countUp);
-      }, { threshold: 1 }).observe(line);
-    }
-
-    const COUNT_MS = 1300;
-    const counted = new WeakSet();   // the lines whose numbers counted up already: once a visit
-    /** A number counts up from 0, in the width it ends up with (the words after it stay still). */
-    function countUp(number) {
-      const full = Number(number.textContent.replace(/\D/g, ""));
-      Object.assign(number.style, { display: "inline-block", textAlign: "right" });
-      number.style.minWidth = `${number.offsetWidth}px`;
-      const began = performance.now();
-      const step = (now) => {
-        const done = Math.min(1, Math.max(0, now - began) / COUNT_MS);
-        number.textContent = Math.round(full * (1 - (1 - done) ** 3)).toLocaleString("en");
-        if (done < 1) requestAnimationFrame(step);
-      };
-      step(began);
-    }
-
-    /** The project's data, or null when it doesn't answer within 8 seconds. */
-    async function reach(project) {
-      try {
-        const response = await fetch(project.check, { cache: "no-store", signal: AbortSignal.timeout(8000) });
-        if (!response.ok) return null;
-        return await response.json().catch(() => ({}));
-      } catch {
-        return null;
-      }
-    }
-
-    /** { "<owner/repo>": { version, committedAt, building, deployedAt } }, one request for every card. */
-    let githubAsked = null;
-    function githubInfo() {
-      if (!githubAsked || Date.now() - githubAsked.at > RECHECK_MS / 2) {
-        githubAsked = { at: Date.now(), answer: askJson(PROJECTS_API).then((answer) => answer?.projects ?? {}) };
-      }
-      return githubAsked.answer;
-    }
-
-    function makeCard(project) {
-      const card = document.createElement("a");
-      card.className = "project";
-      card.href = project.url;
-      if (project.accent) card.style.setProperty("--accent", project.accent);
-      card.innerHTML = `<span class="project-top">
-          <span class="project-name"></span>
-          <span class="status" role="status">checking…</span>
-        </span>
-        <span class="project-about"></span>
-        <span class="project-meta"></span>`;
-      const name = card.querySelector(".project-name");
-      if (project.logo) {
-        const logo = document.createElement("img");
-        logo.className = "project-logo";
-        logo.src = project.logo;
-        logo.alt = project.name;
-        name.appendChild(logo);
-      } else {
-        name.textContent = project.name;
-      }
-      const about = card.querySelector(".project-about");
-      const title = document.createElement("span");
-      title.className = "project-title";
-      title.textContent = project.name;
-      const stat = document.createElement("span");
-      stat.className = "project-stat";
-      about.append(title, project.about ?? "", stat);
-      if (project.shot) card.append(Object.assign(document.createElement("img"), { className: "project-shot", src: project.shot, alt: "" }));
-      card.append(Object.assign(document.createElement("span"), { className: "project-edge" }));
-      return card;
-    }
-
-    async function check(project, card) {
-      const [data, github] = await Promise.all([reach(project), githubInfo()]);
-      // What's known so far, so a request that fails this time leaves the last answer on the card.
-      const known = (project.known ??= {});
-      Object.assign(known, Object.fromEntries(Object.entries(github[project.repo] ?? {}).filter(([, value]) => value != null)));
-      const stat = await readStat(project, data);
-      if (stat?.updated) known.updated = typeof stat.updated === "number" ? new Date(stat.updated * 1000).toISOString() : stat.updated;
-      showStat(card, stat?.parts);
-      const building = Boolean(github[project.repo]?.building);
-      const state = building ? "updating" : data ? "online" : "offline";
-      const status = card.querySelector(".status");
-      status.className = `status status--${state}`;
-      status.textContent = state;
-      status.title = {
-        online: "Up and answering",
-        updating: "GitHub is rebuilding it right now: a new version will be live in a few minutes",
-        offline: "Not answering right now",
-      }[state];
-      const isDate = (value) => Boolean(value) && !Number.isNaN(Date.parse(value));
-      card.querySelector(".project-meta").textContent = [
-        known.version && `v${String(known.version).replace(/^v/, "")}`,   // one "v", whether or not the Worker already put one
-        isDate(known.deployedAt) && `deployed ${timeAgo(known.deployedAt)}`,
-        isDate(known.updated) && `data updated ${timeAgo(known.updated)}`,
-      ].filter(Boolean).join(" · ");
-    }
-
-    const list = document.getElementById("project-list");
-    for (const [index, project] of PROJECTS.entries()) {
-      const item = document.createElement("li");
-      item.style.setProperty("--i", index);   // its turn in the cards' entrance
-      const card = makeCard(project);
-      item.appendChild(card);
-      list.appendChild(item);
-      check(project, card);
-      setInterval(() => { if (!document.hidden) check(project, card); }, RECHECK_MS);
-    }
-    // The light that follows the pointer (css: .project::after, .project-edge): every card knows where it is.
-    list.addEventListener("pointermove", (event) => {
-      for (const card of list.querySelectorAll(".project")) {
-        const box = card.getBoundingClientRect();
-        card.style.setProperty("--x", `${event.clientX - box.left}px`);
-        card.style.setProperty("--y", `${event.clientY - box.top}px`);
-      }
-    });
-
-    /* Live on Kick (or when the last stream was), the newest YouTube video, Steam (playing now,
-       recently played, level) and the song playing on Spotify: from the status Worker (worker/status.js, see worker/README.md),
-       because these sites don't let other pages ask them directly. Asked every 10 seconds while the
-       page is in view (and right away when it comes back into view), so Steam and Spotify stay live. */
-    const STATUS_API = "https://sylent-status.marttinjx.workers.dev";
-    const STATUS_MS = 10000;
-    const byId = (id) => document.getElementById(id);
-
-    function link(href, className, ...parts) {
-      const a = document.createElement("a");
-      a.href = href;
-      a.target = "_blank";
-      a.rel = "noopener noreferrer";
-      if (className) a.className = className;
-      const text = document.createElement("span");   // one piece, so the dot's gap stays out of the words
-      text.append(...parts);
-      a.append(text);
-      return a;
-    }
-    const bold = (text) => Object.assign(document.createElement("b"), { textContent: text });
-
-    async function status() {
-      let answer;
-      try {
-        const response = await fetch(STATUS_API, { cache: "no-store", signal: AbortSignal.timeout(8000) });
-        if (!response.ok) return;
-        answer = await response.json();
-      } catch {
-        return;   // the Worker didn't answer: leave things as they are
-      }
-      const { kick, youtube, steam, spotify } = answer ?? {};
-
-      const now = [];
-      if (kick?.live) {
-        const viewers = kick.viewers ? ` · ${kick.viewers} watching` : "";
-        now.push(link(kick.url, "now--live", "live on Kick: ", bold(kick.title || kick.category || "streaming"), viewers));
-      }
-      if (steam?.playing) {
-        const store = steam.appid ? `https://store.steampowered.com/app/${steam.appid}/` : "https://steamcommunity.com/id/slntxd";
-        now.push(link(store, "", "playing ", bold(steam.playing), " on Steam"));
-      } else if (steam?.online) {
-        // Online but not in a game: say so, with the same green dot as "playing".
-        now.push(link("https://steamcommunity.com/id/slntxd", "", "online on Steam"));
-      }
-      song = spotify?.playing && spotify.track ? spotify : null;
-      if (song) {
-        const by = song.artist ? ` by ${song.artist}` : "";
-        const time = Object.assign(document.createElement("span"), { className: "now-time" });
-        const pill = link(song.url, "now--spotify", "listening to ", bold(song.track), by, time);
-        if (song.art) {
-          // The album cover goes in front of the text and replaces the green dot (css: .now-art).
-          const art = document.createElement("img");
-          art.className = "now-art";
-          art.src = song.art;
-          art.alt = "";
-          pill.prepend(art);
+      // Two rows of hills on the horizon (y 661), low behind the S and higher towards the sides.
+      for (const [height, fill, rough] of [[95, "#0a0e16", 1], [52, "#05070b", 2.1]]) {
+        const shift = [random() * 9, random() * 9, random() * 9];
+        let path = "M0 661";
+        for (let x = 0; x <= 1600; x += 8) {
+          const away = Math.min(1, Math.abs(x - 800) / 620) ** 1.4;
+          const bumps = 0.5 + 0.28 * Math.sin((x / 170) * rough + shift[0]) + 0.15 * Math.sin((x / 63) * rough + shift[1]) + 0.07 * Math.sin((x / 21) * rough + shift[2]);
+          path += `L${x} ${(661 - height * bumps * (0.12 + away * 1.5)).toFixed(1)}`;
         }
-        if (song.album) pill.title = `${song.track}${by} — ${song.album}`;
-        now.push(pill);
-        songTime = time;
-        tickSong();
-      } else {
-        songTime = null;
-      }
-      if (!kick?.live && kick?.lastLive?.at) {
-        const what = kick.lastLive.category ? ` · ${kick.lastLive.category}` : "";
-        now.push(link(kick.url, "now--past", `last live on Kick ${timeAgo(kick.lastLive.at)}${what}`));
-      }
-      byId("now").replaceChildren(...now);
-      byId("now").hidden = now.length === 0;
-
-      showRecent(steam?.recent ?? []);
-
-      const level = byId("steam-level");
-      level.hidden = !Number.isInteger(steam?.level);
-      if (!level.hidden) {
-        level.textContent = `Lv ${steam.level}`;
-        level.title = `Steam level ${steam.level}` + (Number.isInteger(steam.games) ? ` · ${steam.games} games` : "");
+        add("hills", "path", { d: `${path}L1600 661Z`, fill });
       }
 
-      if (youtube?.id) {
-        byId("video-card").href = youtube.url;
-        byId("video-thumb").src = youtube.thumbnail;
-        byId("video-name").textContent = youtube.title;
-        byId("video-date").textContent = youtube.published ? timeAgo(youtube.published) : "";
-        byId("video").hidden = false;
+      for (const link of document.querySelectorAll(".links a")) {
+        const light = () => document.body.style.setProperty("--glow", link.style.getPropertyValue("--c"));
+        const dark = () => document.body.style.removeProperty("--glow");
+        link.addEventListener("pointerenter", light);
+        link.addEventListener("pointerleave", dark);
+        link.addEventListener("focus", light);
+        link.addEventListener("blur", dark);
       }
-    }
-
-    /** The last games played on Steam: cover, name, hours (past 2 weeks, or in total). */
-    function showRecent(games) {
-      const rows = games.filter((game) => game.appid && game.name).map((game) => {
-        const a = document.createElement("a");
-        a.className = "recent-game";
-        a.href = `https://store.steampowered.com/app/${game.appid}/`;
-        a.target = "_blank";
-        a.rel = "noopener noreferrer";
-        const cover = document.createElement("img");
-        cover.className = "recent-cover";
-        cover.src = `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${game.appid}/capsule_184x69.jpg`;
-        cover.alt = "";
-        cover.loading = "lazy";
-        const name = Object.assign(document.createElement("span"), { className: "recent-name", textContent: game.name });
-        const hours = Object.assign(document.createElement("span"), {
-          className: "recent-hours",
-          textContent: game.hoursTwoWeeks ? `${game.hoursTwoWeeks} h past 2 weeks` : `${game.hours} h total`,
-        });
-        a.append(cover, name, hours);
-        const item = document.createElement("li");
-        item.appendChild(a);
-        return item;
-      });
-      byId("recent-list").replaceChildren(...rows);
-      byId("recent").hidden = rows.length === 0;
-    }
-
-    /* The song's place ("1:52 / 3:16") moves on every second between the answers. When the song
-       should be over, the Worker is asked again right away, so the next one shows without waiting. */
-    let song = null;        // Spotify's last answer while something plays
-    let songTime = null;    // its "1:52 / 3:16"
-    let askedAtEnd = "";    // the song the end-of-song question was for (asked once)
-    const mmss = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
-    function tickSong() {
-      if (!song || !songTime || !song.durationMs) { if (songTime) songTime.textContent = ""; return; }
-      const at = song.progressMs + (Date.now() - song.at);
-      songTime.textContent = ` · ${mmss(Math.min(at, song.durationMs))} / ${mmss(song.durationMs)}`;
-      const key = `${song.url}@${song.at - song.progressMs}`;
-      if (at > song.durationMs + 1500 && askedAtEnd !== key && !document.hidden) {
-        askedAtEnd = key;
-        status();
-      }
-    }
-    setInterval(tickSong, 1000);
-
-    status();
-    setInterval(() => { if (!document.hidden) status(); }, STATUS_MS);
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) status(); });
+    })();
   </script>
   <script>
     /* The contact form: opens on #contact (?site=Cheevio picks the site), sends to the status Worker's
@@ -1082,6 +293,5 @@
       });
     })();
   </script>
-  <script src="js/version.js" data-repo="sylentxd/sylent"></script>
 </body>
 </html>
