@@ -291,12 +291,12 @@
       transition: border-color 0.35s, transform 0.35s, box-shadow 0.35s;
     }
     /* Each card glows in its project's colour (--accent, from PROJECTS) from the top left corner, and a
-       softer light follows the pointer over it (--x, --y: set in makeCard). */
+       softer light follows the pointer over it (--x, --y: set where the cards are made). */
     .project::before,
     .project::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
     .project::before { background: radial-gradient(20rem circle at 0 0, color-mix(in srgb, var(--accent, #888) 20%, transparent), transparent 65%); }
     .project::after {
-      background: radial-gradient(16rem circle at var(--x, 50%) var(--y, 50%), color-mix(in srgb, var(--accent, #888) 13%, transparent), transparent 70%);
+      background: radial-gradient(20rem circle at var(--x, 50%) var(--y, 50%), color-mix(in srgb, var(--accent, #888) 30%, transparent), transparent 70%);
       opacity: 0;
       transition: opacity 0.35s;
     }
@@ -308,6 +308,43 @@
       outline: none;
     }
     .project:hover::after, .project:focus-visible::after { opacity: 1; }
+    /* The card's edge lights up near the pointer, also on the cards beside the one it's over. */
+    .project-edge {
+      position: absolute;
+      inset: -1px;
+      padding: 1.5px;              /* the line's width: the mask leaves only the padding */
+      border-radius: inherit;
+      background: radial-gradient(22rem circle at var(--x, 50%) var(--y, 50%), color-mix(in srgb, var(--accent, #888) 75%, #fff), color-mix(in srgb, var(--accent, #888) 60%, transparent) 40%, transparent 75%);
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+      opacity: 0;
+      transition: opacity 0.4s;
+      pointer-events: none;
+    }
+    .project-list:hover .project-edge { opacity: 1; }
+    /* A faded picture of the site (`shot` in PROJECTS) on the card's right side, brighter when pointed at. */
+    .project-shot {
+      position: absolute;
+      z-index: -1;
+      top: 0;
+      right: 0;
+      width: 62%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 50% 0;
+      opacity: 0.42;
+      -webkit-mask: linear-gradient(90deg, transparent, #000 65%), linear-gradient(#000 45%, transparent 82%);
+      -webkit-mask-composite: source-in;
+      mask: linear-gradient(90deg, transparent, #000 65%), linear-gradient(#000 45%, transparent 82%);
+      mask-composite: intersect;
+      transform-origin: 100% 0;
+      transition: opacity 0.4s, transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+      pointer-events: none;
+    }
+    .project:hover .project-shot,
+    .project:focus-visible .project-shot { opacity: 0.85; transform: scale(1.04); }
+    .project .status { background: rgba(10, 10, 10, 0.88); }   /* (readable on the picture) */
 
     .project-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
     .project-name { font-size: 1.5rem; font-style: italic; font-weight: 600; letter-spacing: -0.04em; line-height: 1.1; }
@@ -474,13 +511,14 @@
       body { padding-top: 2rem; }
       .page { gap: 3.25rem; }
       .project-list { grid-template-columns: minmax(0, 1fr); }
+      .project-shot { width: 70%; opacity: 0.34; }
       .recent-game { grid-template-columns: 5.5rem minmax(0, 1fr); }
       .project-meta { font-size: 0.6875rem; }
     }
     @media (prefers-reduced-motion: reduce) {
       .project, .project-logo, .project-title::after, .video-thumb { transition: none; }
       .project:hover, .project:focus-visible, .video-card:hover, .video-card:focus-visible,
-      .project:hover .project-logo, .project:focus-visible .project-logo, .video-card:hover .video-thumb { transform: none; }
+      .project:hover .project-logo, .project:focus-visible .project-logo, .project:hover .project-shot, .project:focus-visible .project-shot, .video-card:hover .video-thumb { transform: none; }
     }
 
     @media (max-width: 760px) {
@@ -598,12 +636,13 @@
        workflow in REPOS: add a new project there too), and when its data last changed (its `stat`).
        To add a project, add an entry to PROJECTS: `logo` is its icon (the site's favicon, as an SVG in
        assets/, so it stays sharp; leave it out to show `name` as text) and `about` a short description under its name beside it (keep it to
-       one line, about 40 characters). */
+       one line, about 40 characters). `shot` is a picture of the site, 900 px wide, faded on the card's right side. */
     const PROJECTS = [
       {
         name: "Dealium",
         accent: "#f5c542",                                // its colour on this page: the card's glow and hover
         logo: "assets/dealium-icon.svg?v=3",              // dealium's favicon: the D (a copy of its assets/favicon.svg)
+        shot: "assets/shot-dealium.webp",
         about: "All game deals in one place.",
         url: "https://dealium.sylent.eu/",
         check: "https://dealium.sylent.eu/data.json",    // must allow other sites to read it (GitHub Pages does)
@@ -619,6 +658,7 @@
         name: "Cheevio",
         accent: "#e0204f",
         logo: "assets/cheevio-icon.svg?v=3",              // Cheevio's icon: its flame, as its apple-touch-icon.png (assets/favicon/)
+        shot: "assets/shot-cheevio.webp",
         about: "Achievement tracker that doesn't discriminate.",
         url: "https://cheevio.sylent.eu/",
         check: "https://cheevio.sylent.eu/",              // no data file: the page itself answering means online
@@ -634,6 +674,7 @@
         name: "Spotted",
         accent: "#e2252b",
         logo: "assets/spotted-icon.png?v=2",              // Spotted's favicon: the stencil S in lock-on brackets (a copy of its assets/apple-touch-icon.png)
+        shot: "assets/shot-spotted.webp",
         about: "Everything a tanker needs.",
         url: "https://spotted.sylent.eu/",
         check: "https://spotted.sylent.eu/",              // no data file: the page itself answering means online
@@ -648,6 +689,7 @@
         name: "Dopamine",
         accent: "#f59e0b",
         logo: "assets/dopamine-icon.png",                 // Dopamine's icon (a copy of its assets/apple-touch-icon.png)
+        shot: "assets/shot-dopamine.webp",
         about: "My World of Tanks clan.",
         url: "https://dopamine.sylent.eu/",
         check: "https://dopamine.sylent.eu/",             // no data file: the page itself answering means online
@@ -707,6 +749,29 @@
         pieces.push(Object.assign(document.createElement("b"), { textContent: Number(parts[i]).toLocaleString("en") }), ` ${parts[i + 1]}`);
       }
       line.replaceChildren(...pieces);
+      if (counted.has(line) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      counted.add(line);
+      new IntersectionObserver((entries, observer) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        observer.disconnect();
+        line.querySelectorAll("b").forEach(countUp);
+      }, { threshold: 1 }).observe(line);
+    }
+
+    const COUNT_MS = 1300;
+    const counted = new WeakSet();   // the lines whose numbers counted up already: once a visit
+    /** A number counts up from 0, in the width it ends up with (the words after it stay still). */
+    function countUp(number) {
+      const full = Number(number.textContent.replace(/\D/g, ""));
+      Object.assign(number.style, { display: "inline-block", textAlign: "right" });
+      number.style.minWidth = `${number.offsetWidth}px`;
+      const began = performance.now();
+      const step = (now) => {
+        const done = Math.min(1, Math.max(0, now - began) / COUNT_MS);
+        number.textContent = Math.round(full * (1 - (1 - done) ** 3)).toLocaleString("en");
+        if (done < 1) requestAnimationFrame(step);
+      };
+      step(began);
     }
 
     /** The project's data, or null when it doesn't answer within 8 seconds. */
@@ -757,12 +822,8 @@
       const stat = document.createElement("span");
       stat.className = "project-stat";
       about.append(title, project.about ?? "", stat);
-      // The light that follows the pointer over the card (css: .project::after).
-      card.addEventListener("pointermove", (event) => {
-        const box = card.getBoundingClientRect();
-        card.style.setProperty("--x", `${event.clientX - box.left}px`);
-        card.style.setProperty("--y", `${event.clientY - box.top}px`);
-      });
+      if (project.shot) card.append(Object.assign(document.createElement("img"), { className: "project-shot", src: project.shot, alt: "" }));
+      card.append(Object.assign(document.createElement("span"), { className: "project-edge" }));
       return card;
     }
 
@@ -802,6 +863,14 @@
       check(project, card);
       setInterval(() => { if (!document.hidden) check(project, card); }, RECHECK_MS);
     }
+    // The light that follows the pointer (css: .project::after, .project-edge): every card knows where it is.
+    list.addEventListener("pointermove", (event) => {
+      for (const card of list.querySelectorAll(".project")) {
+        const box = card.getBoundingClientRect();
+        card.style.setProperty("--x", `${event.clientX - box.left}px`);
+        card.style.setProperty("--y", `${event.clientY - box.top}px`);
+      }
+    });
 
     /* Live on Kick (or when the last stream was), the newest YouTube video, Steam (playing now,
        recently played, level) and the song playing on Spotify: from the status Worker (worker/status.js, see worker/README.md),
